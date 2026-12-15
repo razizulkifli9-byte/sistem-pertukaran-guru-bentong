@@ -757,8 +757,8 @@
       { code: 'CEA0015', name: 'SMK KETARI', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
       { code: 'CEA0016', name: 'SMK BENTONG', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
       { code: 'CEB0019', name: 'SMK METHODIST', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
-      { code: 'CEB0020', name: 'SMJK KHAI MUN', level: 'SM', stream: 'SMJK', zone: 'BANDAR' },
-      { code: 'CEB0021', name: 'SMJK KATHOLIK', level: 'SM', stream: 'SMJK', zone: 'BANDAR' },
+      { code: 'CEB0020', name: 'SMK KHAI MUN', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
+      { code: 'CEB0021', name: 'SMK KATHOLIK', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
       { code: 'CEA0017', name: 'SMK (FELDA) LURAH BILUT', level: 'SM', stream: 'SMK', zone: 'LURAH BILUT' },
       { code: 'CEA0054', name: 'SMK BUKIT TINGGI', level: 'SM', stream: 'SMK', zone: 'BUKIT TINGGI' },
       { code: 'CEA0055', name: 'SMK SRI LAYANG', level: 'SM', stream: 'SMK', zone: 'GENTING' },
@@ -772,7 +772,44 @@
     ];
 
     const SCHOOL_MAP = {};
-    BENTONG_SCHOOLS.forEach(s => { SCHOOL_MAP[s.code] = s; });
+    const NORM_SCHOOL_LIST = [];
+    BENTONG_SCHOOLS.forEach(s => {
+      SCHOOL_MAP[s.code] = s;
+      NORM_SCHOOL_LIST.push({
+        school: s,
+        normName: s.name
+          .toUpperCase()
+          .replace(/SEKOLAH MENENGAH KEBANGSAAN AGAMA/g, 'SMKA')
+          .replace(/SEKOLAH MENENGAH JENIS KEBANGSAAN/g, 'SMK')
+          .replace(/SEKOLAH MENENGAH KEBANGSAAN/g, 'SMK')
+          .replace(/SMJK/g, 'SMK')
+          .replace(/SEKOLAH JENIS KEBANGSAAN\s*\(?\s*CINA\s*\)?/g, 'SJKC')
+          .replace(/SEKOLAH JENIS KEBANGSAAN\s*\(?\s*TAMIL\s*\)?/g, 'SJKT')
+          .replace(/SEKOLAH KEBANGSAAN/g, 'SK')
+          .replace(/SJK\s*\(\s*C\s*\)/g, 'SJKC')
+          .replace(/SJK\s*\(\s*T\s*\)/g, 'SJKT')
+          .replace(/[(),.]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+      });
+    });
+
+    function normalizeSchoolLabel(raw) {
+      return String(raw || '')
+        .toUpperCase()
+        .replace(/SEKOLAH MENENGAH KEBANGSAAN AGAMA/g, 'SMKA')
+        .replace(/SEKOLAH MENENGAH JENIS KEBANGSAAN/g, 'SMK')
+        .replace(/SEKOLAH MENENGAH KEBANGSAAN/g, 'SMK')
+        .replace(/SMJK/g, 'SMK')
+        .replace(/SEKOLAH JENIS KEBANGSAAN\s*\(?\s*CINA\s*\)?/g, 'SJKC')
+        .replace(/SEKOLAH JENIS KEBANGSAAN\s*\(?\s*TAMIL\s*\)?/g, 'SJKT')
+        .replace(/SEKOLAH KEBANGSAAN/g, 'SK')
+        .replace(/SJK\s*\(\s*C\s*\)/g, 'SJKC')
+        .replace(/SJK\s*\(\s*T\s*\)/g, 'SJKT')
+        .replace(/[(),.]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
 
     const MALAYSIA_STATES = [
       'PAHANG', 'SELANGOR', 'PERAK', 'KEDAH', 'PULAU PINANG', 'PERLIS',
@@ -1487,13 +1524,17 @@
               const sheet = workbook.Sheets[sheetName];
               if (!sheet || !sheet['!ref']) continue;
 
-              // Hadkan semakan pengepala kepada 25 baris pertama sahaja supaya sangat pantas
+              // Hadkan lajur maksimum kepada 50 lajur pertama supaya baris kosong di sebelah kanan (lajur XFD) tidak dilayari
               const range = XLSX.utils.decode_range(sheet['!ref']);
-              const previewEndRow = Math.min(range.e.r, 25);
+              const safeMaxCol = Math.min(range.e.c, 50);
+              const safeMaxRow = Math.min(range.e.r, 5000);
+              const previewEndRow = Math.min(safeMaxRow, 25);
+
               const topRows = XLSX.utils.sheet_to_json(sheet, {
                 header: 1,
                 defval: '',
-                range: { s: { r: range.s.r, c: range.s.c }, e: { r: previewEndRow, c: Math.min(range.e.c, 60) } }
+                raw: true,
+                range: { s: { r: range.s.r, c: range.s.c }, e: { r: previewEndRow, c: safeMaxCol } }
               });
 
               for (let r = 0; r < topRows.length; r++) {
@@ -1502,7 +1543,12 @@
                 const hasIdOrSchool = rowUpper.some(c => c.includes('KP') || c.includes('KOD') || c.includes('SEKOLAH') || c.includes('OPSYEN'));
                 if (hasName && hasIdOrSchool) {
                   headerRowIdx = r;
-                  targetAoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                  targetAoa = XLSX.utils.sheet_to_json(sheet, {
+                    header: 1,
+                    defval: '',
+                    raw: true,
+                    range: { s: { r: range.s.r, c: range.s.c }, e: { r: safeMaxRow, c: safeMaxCol } }
+                  });
                   break;
                 }
               }
@@ -1513,7 +1559,13 @@
             if (!targetAoa && workbook.SheetNames.length > 0) {
               const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
               if (firstSheet && firstSheet['!ref']) {
-                targetAoa = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+                const range = XLSX.utils.decode_range(firstSheet['!ref']);
+                targetAoa = XLSX.utils.sheet_to_json(firstSheet, {
+                  header: 1,
+                  defval: '',
+                  raw: true,
+                  range: { s: { r: range.s.r, c: range.s.c }, e: { r: Math.min(range.e.r, 5000), c: Math.min(range.e.c, 50) } }
+                });
                 headerRowIdx = 0;
               }
             }
@@ -1543,6 +1595,7 @@
             };
 
             const parsed = [];
+            const schoolLookupCache = {};
             for (let r = headerRowIdx + 1; r < targetAoa.length; r++) {
               const row = targetAoa[r];
               if (!row || row.length === 0) continue;
@@ -1556,11 +1609,21 @@
 
               let schoolInfo = schoolCode ? SCHOOL_MAP[schoolCode] : null;
               if (!schoolInfo && rawSchoolName) {
-                schoolInfo = BENTONG_SCHOOLS.find(s =>
-                  rawSchoolName.includes(s.code) ||
-                  rawSchoolName.includes(s.name) ||
-                  s.name.includes(rawSchoolName)
-                );
+                if (Object.prototype.hasOwnProperty.call(schoolLookupCache, rawSchoolName)) {
+                  schoolInfo = schoolLookupCache[rawSchoolName];
+                } else {
+                  const normRaw = normalizeSchoolLabel(rawSchoolName);
+                  const exactMatch = NORM_SCHOOL_LIST.find(item =>
+                    normRaw === item.normName || normRaw.includes(item.school.code) || normRaw.includes(item.normName)
+                  );
+                  if (exactMatch) {
+                    schoolInfo = exactMatch.school;
+                  } else if (normRaw.length >= 6) {
+                    const partialMatch = NORM_SCHOOL_LIST.find(item => item.normName.includes(normRaw));
+                    schoolInfo = partialMatch ? partialMatch.school : null;
+                  }
+                  schoolLookupCache[rawSchoolName] = schoolInfo;
+                }
               }
 
               if (schoolInfo) {
