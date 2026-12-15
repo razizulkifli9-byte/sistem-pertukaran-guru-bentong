@@ -1364,15 +1364,19 @@
     // =========================================================================
     // 5. PEMPROSESAN FAIL EXCEL / CSV E-OPERASI & KALKULATOR PERGERAKAN
     // =========================================================================
-    function pickField(row, candidates) {
-      const keys = Object.keys(row);
+    function findColumnIndex(headersUpper, candidates, excludeKeywords = []) {
+      const isExcluded = (h) => excludeKeywords.some(ex => h.includes(ex));
+      // 1. Cari padanan tepat dahulu
       for (const cand of candidates) {
-        const foundKey = keys.find(k => k.trim().toUpperCase().includes(cand));
-        if (foundKey && row[foundKey] !== undefined && row[foundKey] !== null && String(row[foundKey]).trim() !== '') {
-          return String(row[foundKey]).trim();
-        }
+        const idx = headersUpper.findIndex(h => h === cand && !isExcluded(h));
+        if (idx !== -1) return idx;
       }
-      return '';
+      // 2. Cari padanan separa jika tiada padanan tepat
+      for (const cand of candidates) {
+        const idx = headersUpper.findIndex(h => h.includes(cand) && !isExcluded(h));
+        if (idx !== -1) return idx;
+      }
+      return -1;
     }
 
     function extractAgeFromIc(icRaw) {
@@ -1449,166 +1453,204 @@
       const statusEl = document.getElementById(level === 'SR' ? 'srFileStatus' : 'smFileStatus');
       if (statusEl) statusEl.textContent = `Sedang memproses fail: ${file.name}...`;
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          if (typeof XLSX === 'undefined') {
-            showToast('Pustaka pembaca Excel masih dimuatkan. Sila cuba sebentar lagi.', 'warning');
-            if (inputEl) inputEl.value = '';
-            return;
-          }
-
-          const data = new Uint8Array(e.target.result);
-          let workbook;
+      // Beri ruang seketika (30ms) supaya teks status sempat terpapar sebelum bacaan pantas bermula
+      setTimeout(() => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
           try {
-            workbook = XLSX.read(data, { type: 'array', raw: false });
-          } catch (readErr) {
-            // Sandaran jika fail .xls e-Operasi sebenarnya berformat jadual HTML/teks
-            const textContent = new TextDecoder('utf-8').decode(data);
-            workbook = XLSX.read(textContent, { type: 'string', raw: false });
-          }
+            if (typeof XLSX === 'undefined') {
+              showToast('Pustaka pembaca Excel masih dimuatkan. Sila cuba sebentar lagi.', 'warning');
+              if (inputEl) inputEl.value = '';
+              return;
+            }
 
-          let rawRows = [];
-          for (const sheetName of workbook.SheetNames) {
-            const sheet = workbook.Sheets[sheetName];
-            if (!sheet) continue;
-            const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
-            if (!aoa || aoa.length === 0) continue;
+            const data = new Uint8Array(e.target.result);
+            let workbook;
+            try {
+              // Bacaan terus nilai mentah (tanpa overhead pemformatan gaya/tarikh perlahan)
+              workbook = XLSX.read(data, {
+                type: 'array',
+                cellStyles: false,
+                cellHTML: false,
+                cellFormula: false,
+                cellNF: false
+              });
+            } catch (readErr) {
+              const textContent = new TextDecoder('utf-8').decode(data);
+              workbook = XLSX.read(textContent, { type: 'string' });
+            }
 
-            // Cari baris pengepala sebenar (mengandungi NAMA, NO. KP, KOD SEKOLAH, atau SEKOLAH)
+            let targetAoa = null;
             let headerRowIdx = -1;
-            for (let r = 0; r < Math.min(aoa.length, 30); r++) {
-              const rowUpper = aoa[r].map(c => String(c || '').trim().toUpperCase());
-              const hasName = rowUpper.some(c => c.includes('NAMA'));
-              const hasIdOrSchool = rowUpper.some(c => c.includes('KP') || c.includes('KOD') || c.includes('SEKOLAH') || c.includes('OPSYEN'));
-              if (hasName && hasIdOrSchool) {
-                headerRowIdx = r;
-                break;
+
+            for (const sheetName of workbook.SheetNames) {
+              const sheet = workbook.Sheets[sheetName];
+              if (!sheet || !sheet['!ref']) continue;
+
+              // Hadkan semakan pengepala kepada 25 baris pertama sahaja supaya sangat pantas
+              const range = XLSX.utils.decode_range(sheet['!ref']);
+              const previewEndRow = Math.min(range.e.r, 25);
+              const topRows = XLSX.utils.sheet_to_json(sheet, {
+                header: 1,
+                defval: '',
+                range: { s: { r: range.s.r, c: range.s.c }, e: { r: previewEndRow, c: Math.min(range.e.c, 60) } }
+              });
+
+              for (let r = 0; r < topRows.length; r++) {
+                const rowUpper = topRows[r].map(c => String(c || '').trim().toUpperCase());
+                const hasName = rowUpper.some(c => c.includes('NAMA'));
+                const hasIdOrSchool = rowUpper.some(c => c.includes('KP') || c.includes('KOD') || c.includes('SEKOLAH') || c.includes('OPSYEN'));
+                if (hasName && hasIdOrSchool) {
+                  headerRowIdx = r;
+                  targetAoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                  break;
+                }
+              }
+              if (targetAoa) break;
+            }
+
+            // Sandaran jika pengepala berada di baris pertama tanpa kata kunci standard
+            if (!targetAoa && workbook.SheetNames.length > 0) {
+              const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+              if (firstSheet && firstSheet['!ref']) {
+                targetAoa = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+                headerRowIdx = 0;
               }
             }
 
-            if (headerRowIdx !== -1) {
-              const headers = aoa[headerRowIdx].map((h, idx) => String(h || '').trim() || `COL_${idx}`);
-              for (let r = headerRowIdx + 1; r < aoa.length; r++) {
-                const rowArr = aoa[r];
-                if (!rowArr || rowArr.every(cell => String(cell || '').trim() === '')) continue;
-                const obj = {};
-                headers.forEach((h, idx) => {
-                  obj[h] = rowArr[idx] !== undefined && rowArr[idx] !== null ? String(rowArr[idx]).trim() : '';
-                });
-                rawRows.push(obj);
+            if (!targetAoa || targetAoa.length <= headerRowIdx + 1) {
+              if (statusEl) statusEl.textContent = `Fail "${file.name}" tiada rekod jadual yang sah.`;
+              showToast(`Tiada rekod guru sah dijumpai dalam fail ${file.name}.`, 'warning');
+              if (inputEl) inputEl.value = '';
+              return;
+            }
+
+            // Petakan indeks lajur SEKALI SAHAJA (O(1) setiap baris, sangat pantas)
+            const headersUpper = targetAoa[headerRowIdx].map(h => String(h || '').trim().toUpperCase());
+            const colIdx = {
+              name: findColumnIndex(headersUpper, ['NAMA GURU', 'NAMA PEGAWAI', 'NAMA PENUH', 'NAMA'], ['SEKOLAH', 'PPD', 'JPN', 'NEGERI', 'DAERAH', 'WARIS']),
+              nokp: findColumnIndex(headersUpper, ['NO. KP', 'NO KP', 'NOKP', 'NO. KAD PENGENALAN', 'KAD PENGENALAN', 'NO. K/P', 'IC']),
+              schoolCode: findColumnIndex(headersUpper, ['KOD SEKOLAH', 'KOD_SEKOLAH', 'KOD SEK']),
+              schoolName: findColumnIndex(headersUpper, ['NAMA SEKOLAH', 'SEKOLAH SEMASA', 'SEKOLAH', 'TEMPAT BERTUGAS']),
+              gender: findColumnIndex(headersUpper, ['JANTINA', 'GENDER']),
+              opsyen1: findColumnIndex(headersUpper, ['OPSYEN 1', 'OPSYEN DOMINAN', 'OPSYEN UTAMA', 'OPSYEN']),
+              opsyen2: findColumnIndex(headersUpper, ['OPSYEN 2', 'OPSYEN KEDUA', 'MINOR']),
+              jawatan: findColumnIndex(headersUpper, ['JAWATAN', 'KATEGORI', 'PERANAN', 'GELARAN']),
+              service: findColumnIndex(headersUpper, ['TEMPOH KHIDMAT', 'TEMPOH BERKHIDMAT', 'TARIKH LAPOR', 'MULA BERKHIDMAT', 'TARIKH PENEMPATAN']),
+              alamat: findColumnIndex(headersUpper, ['ALAMAT', 'DAERAH ALAMAT', 'BANDAR']),
+              negeri: findColumnIndex(headersUpper, ['NEGERI ASAL', 'NEGERI KELAHIRAN', 'NEGERI']),
+              daerah: findColumnIndex(headersUpper, ['DAERAH'])
+            };
+
+            const parsed = [];
+            for (let r = headerRowIdx + 1; r < targetAoa.length; r++) {
+              const row = targetAoa[r];
+              if (!row || row.length === 0) continue;
+
+              const name = colIdx.name !== -1 ? String(row[colIdx.name] || '').trim().toUpperCase() : '';
+              if (!name || name === 'NAMA' || name === 'NAMA GURU' || name === 'JUMLAH') continue;
+
+              const nokp = colIdx.nokp !== -1 ? String(row[colIdx.nokp] || '').trim() : '';
+              let schoolCode = colIdx.schoolCode !== -1 ? String(row[colIdx.schoolCode] || '').trim().toUpperCase() : '';
+              let rawSchoolName = colIdx.schoolName !== -1 ? String(row[colIdx.schoolName] || '').trim().toUpperCase() : '';
+
+              let schoolInfo = schoolCode ? SCHOOL_MAP[schoolCode] : null;
+              if (!schoolInfo && rawSchoolName) {
+                schoolInfo = BENTONG_SCHOOLS.find(s =>
+                  rawSchoolName.includes(s.code) ||
+                  rawSchoolName.includes(s.name) ||
+                  s.name.includes(rawSchoolName)
+                );
               }
-              if (rawRows.length > 0) break;
+
+              if (schoolInfo) {
+                schoolCode = schoolInfo.code;
+                rawSchoolName = schoolInfo.name;
+              }
+
+              if (schoolCode && EXCLUDED_SCHOOL_CODES.has(schoolCode)) continue;
+
+              const rawGender = colIdx.gender !== -1 ? row[colIdx.gender] : '';
+              const age = extractAgeFromIc(nokp);
+              const gender = extractGenderFromIc(nokp, rawGender);
+              const isPreRetire = age !== null && PRE_RETIREMENT_AGES.has(age);
+
+              const opsyen1 = (colIdx.opsyen1 !== -1 && row[colIdx.opsyen1] ? String(row[colIdx.opsyen1]).trim().toUpperCase() : '') || 'UMUM';
+              const opsyen2 = (colIdx.opsyen2 !== -1 && row[colIdx.opsyen2] ? String(row[colIdx.opsyen2]).trim().toUpperCase() : '') || '-';
+              const jawatan = (colIdx.jawatan !== -1 && row[colIdx.jawatan] ? String(row[colIdx.jawatan]).trim().toUpperCase() : '') || 'GAB';
+
+              const rawService = colIdx.service !== -1 ? row[colIdx.service] : '';
+              const yearsAtSchool = parseYearsService(rawService);
+
+              const rawAlamat = colIdx.alamat !== -1 ? row[colIdx.alamat] : '';
+              const rawNegeri = colIdx.negeri !== -1 ? String(row[colIdx.negeri] || '').trim() : '';
+              const negeriAsal = rawNegeri ? rawNegeri.toUpperCase() : detectStateFromAddress(rawAlamat);
+              const rawDaerah = colIdx.daerah !== -1 ? String(row[colIdx.daerah] || '').trim() : '';
+              const daerahAlamat = rawDaerah ? rawDaerah.toUpperCase() : detectDistrictFromAddress(rawAlamat);
+
+              const stream = schoolInfo
+                ? schoolInfo.stream
+                : (rawSchoolName.includes('SJK(C)') || rawSchoolName.includes('SJKC') ? 'SJKC'
+                  : (rawSchoolName.includes('SJK(T)') || rawSchoolName.includes('SJKT') ? 'SJKT'
+                    : (level === 'SM' ? 'SMK' : 'SK')));
+
+              const zone = schoolInfo ? schoolInfo.zone : 'BANDAR';
+
+              parsed.push({
+                uid: `${level}_${nokp || name}_${r}`,
+                level,
+                name,
+                nokp: nokp || '-',
+                age,
+                gender,
+                isPreRetire,
+                schoolCode: schoolCode || '-',
+                schoolName: rawSchoolName || 'SEKOLAH DAERAH BENTONG',
+                stream,
+                zone,
+                opsyen1,
+                opsyen2,
+                jawatan,
+                yearsAtSchool,
+                negeriAsal,
+                daerahAlamat
+              });
             }
-          }
 
-          // Jika tiada baris pengepala khas dikesan, cuba baca terus baris pertama sebagai pengepala
-          if (rawRows.length === 0 && workbook.SheetNames.length > 0) {
-            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false });
-          }
-
-          const parsed = [];
-          rawRows.forEach((row, index) => {
-            const name = pickField(row, ['NAMA GURU', 'NAMA PEGAWAI', 'NAMA']).toUpperCase();
-            const nokp = pickField(row, ['NO. KP', 'NO KP', 'NOKP', 'KAD PENGENALAN', 'NO. K/P', 'IC']);
-            if (!name || name === 'NAMA' || name === 'NAMA GURU') return;
-
-            let schoolCode = pickField(row, ['KOD SEKOLAH', 'KOD_SEKOLAH', 'KOD SEK']).toUpperCase();
-            let rawSchoolName = pickField(row, ['NAMA SEKOLAH', 'SEKOLAH SEMASA', 'SEKOLAH', 'TEMPAT BERTUGAS']).toUpperCase();
-
-            // Padankan dengan direktori rasmi PPD Bentong
-            let schoolInfo = schoolCode ? SCHOOL_MAP[schoolCode] : null;
-            if (!schoolInfo && rawSchoolName) {
-              schoolInfo = BENTONG_SCHOOLS.find(s =>
-                rawSchoolName.includes(s.code) ||
-                rawSchoolName.includes(s.name) ||
-                s.name.includes(rawSchoolName)
-              );
+            if (parsed.length === 0) {
+              if (statusEl) statusEl.textContent = `Fail "${file.name}" tiada lajur NAMA/SEKOLAH yang sah.`;
+              showToast(`Tiada rekod guru sah dijumpai dalam fail ${file.name}. Pastikan baris pengepala mengandungi NAMA dan SEKOLAH/NO. KP.`, 'warning');
+              if (inputEl) inputEl.value = '';
+              return;
             }
 
-            if (schoolInfo) {
-              schoolCode = schoolInfo.code;
-              rawSchoolName = schoolInfo.name;
+            if (level === 'SR') {
+              srTeachers = parsed;
+              document.getElementById('statSrCount').textContent = parsed.length;
+              document.getElementById('srFileStatus').textContent = `Berjaya dimuat naik: ${file.name} (${parsed.length} rekod guru SR)`;
+            } else {
+              smTeachers = parsed;
+              document.getElementById('statSmCount').textContent = parsed.length;
+              document.getElementById('smFileStatus').textContent = `Berjaya dimuat naik: ${file.name} (${parsed.length} rekod guru SM)`;
             }
 
-            // Kecualikan sekolah khas CHA0002 & CRA0001
-            if (schoolCode && EXCLUDED_SCHOOL_CODES.has(schoolCode)) return;
-
-            const rawGender = pickField(row, ['JANTINA', 'GENDER']);
-            const age = extractAgeFromIc(nokp);
-            const gender = extractGenderFromIc(nokp, rawGender);
-            const isPreRetire = age !== null && PRE_RETIREMENT_AGES.has(age);
-
-            const opsyen1 = (pickField(row, ['OPSYEN 1', 'OPSYEN DOMINAN', 'OPSYEN UTAMA', 'OPSYEN']) || 'UMUM').toUpperCase();
-            const opsyen2 = (pickField(row, ['OPSYEN 2', 'OPSYEN KEDUA', 'MINOR']) || '-').toUpperCase();
-            const jawatan = (pickField(row, ['JAWATAN', 'KATEGORI', 'PERANAN', 'GELARAN']) || 'GAB').toUpperCase();
-
-            const rawService = pickField(row, ['TEMPOH KHIDMAT', 'TEMPOH BERKHIDMAT', 'TARIKH LAPOR', 'MULA BERKHIDMAT', 'TARIKH PENEMPATAN']);
-            const yearsAtSchool = parseYearsService(rawService);
-
-            const rawAlamat = pickField(row, ['ALAMAT', 'DAERAH ALAMAT', 'BANDAR']);
-            const rawNegeri = pickField(row, ['NEGERI ASAL', 'NEGERI KELAHIRAN', 'NEGERI']);
-            const negeriAsal = rawNegeri ? rawNegeri.toUpperCase() : detectStateFromAddress(rawAlamat);
-            const daerahAlamat = pickField(row, ['DAERAH']).toUpperCase() || detectDistrictFromAddress(rawAlamat);
-
-            const stream = schoolInfo
-              ? schoolInfo.stream
-              : (rawSchoolName.includes('SJK(C)') || rawSchoolName.includes('SJKC') ? 'SJKC'
-                : (rawSchoolName.includes('SJK(T)') || rawSchoolName.includes('SJKT') ? 'SJKT'
-                  : (level === 'SM' ? 'SMK' : 'SK')));
-
-            const zone = schoolInfo ? schoolInfo.zone : 'BANDAR';
-
-            parsed.push({
-              uid: `${level}_${nokp || name}_${index}`,
-              level,
-              name,
-              nokp: nokp || '-',
-              age,
-              gender,
-              isPreRetire,
-              schoolCode: schoolCode || '-',
-              schoolName: rawSchoolName || 'SEKOLAH DAERAH BENTONG',
-              stream,
-              zone,
-              opsyen1,
-              opsyen2,
-              jawatan,
-              yearsAtSchool,
-              negeriAsal,
-              daerahAlamat
-            });
-          });
-
-          if (parsed.length === 0) {
-            if (statusEl) statusEl.textContent = `Fail "${file.name}" tiada lajur NAMA/SEKOLAH yang sah.`;
-            showToast(`Tiada rekod guru sah dijumpai dalam fail ${file.name}. Pastikan baris pengepala mengandungi NAMA dan SEKOLAH/NO. KP.`, 'warning');
+            renderPreviewTable();
+            updateCalcOptions();
+            showToast(`Data ${level} berjaya diproses (${parsed.length} rekod guru).`, 'success');
+          } catch (err) {
+            if (statusEl) statusEl.textContent = `Ralat membaca fail: ${file.name}`;
+            showToast(`Gagal membaca fail ${file.name}: ${err.message || 'Format tidak disokong'}.`, 'error');
+          } finally {
             if (inputEl) inputEl.value = '';
-            return;
           }
-
-          if (level === 'SR') {
-            srTeachers = parsed;
-            document.getElementById('statSrCount').textContent = parsed.length;
-            document.getElementById('srFileStatus').textContent = `Berjaya dimuat naik: ${file.name} (${parsed.length} rekod guru SR)`;
-          } else {
-            smTeachers = parsed;
-            document.getElementById('statSmCount').textContent = parsed.length;
-            document.getElementById('smFileStatus').textContent = `Berjaya dimuat naik: ${file.name} (${parsed.length} rekod guru SM)`;
-          }
-
-          renderPreviewTable();
-          updateCalcOptions();
-          showToast(`Data ${level} berjaya diproses (${parsed.length} rekod guru).`, 'success');
-        } catch (err) {
-          if (statusEl) statusEl.textContent = `Ralat membaca fail: ${file.name}`;
-          showToast(`Gagal membaca fail ${file.name}: ${err.message || 'Format tidak disokong'}.`, 'error');
-        } finally {
+        };
+        reader.onerror = () => {
+          if (statusEl) statusEl.textContent = `Gagal membuka fail: ${file.name}`;
+          showToast('Pelayar tidak dapat membaca fail tersebut.', 'error');
           if (inputEl) inputEl.value = '';
-        }
-      };
-      reader.readAsArrayBuffer(file);
+        };
+        reader.readAsArrayBuffer(file);
+      }, 30);
     }
 
     function renderPreviewTable() {
