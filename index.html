@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Pertukaran dan Penempatan Guru Daerah Bentong</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fon Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Pustaka SheetJS (Excel/CSV) & html2pdf -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    // Takrifan awal SVG sandaran supaya tidak berlaku ReferenceError semasa onerror imej dicetuskan
+    window.DEFAULT_PPD_LOGO_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+        <rect width="320" height="180" rx="14" fill="#ffffff"/>
+        <path d="M126 42 H194 V86 C194 106 160 120 160 120 C160 120 126 106 126 86 Z" fill="#ffffff" stroke="#1f2937" stroke-width="2.5"/>
+        <rect x="128" y="44" width="64" height="16" fill="#dc2626"/>
+        <rect x="128" y="60" width="16" height="24" fill="#f8fafc"/>
+        <rect x="144" y="60" width="16" height="24" fill="#dc2626"/>
+        <rect x="160" y="60" width="16" height="24" fill="#111827"/>
+        <rect x="176" y="60" width="16" height="24" fill="#facc15"/>
+        <circle cx="160" cy="96" r="10" fill="#dc2626"/>
+        <circle cx="160" cy="96" r="4" fill="#ffffff"/>
+        <polygon points="160,12 163,21 172,21 165,26 168,35 160,29 152,35 155,26 148,21 157,21" fill="#eab308" stroke="#1f2937" stroke-width="1"/>
+        <text x="160" y="146" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="14" fill="#111827">KEMENTERIAN PENDIDIKAN</text>
+        <text x="160" y="164" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="11.5" fill="#1f2937">PEJABAT PENDIDIKAN DAERAH BENTONG</text>
+      </svg>
+    `);
+    window.DEFAULT_BUILDER_SIGNATURE_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 140" width="260" height="86">
+        <rect width="420" height="140" fill="none"/>
+        <path d="M160 36 C161 45, 159 53, 152 57" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="155" cy="28" r="2.2" fill="#111827"/>
+        <path d="M174 22 L176 47" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M188 42 C192 49, 190 58, 178 61" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="188" cy="34" r="2" fill="#111827"/>
+        <path d="M204 44 C205 53, 214 55, 220 49 C224 45, 222 39, 217 42 C213 45, 218 53, 229 53 C236 53, 240 46, 239 39" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="163" cy="66" r="2" fill="#111827"/>
+        <circle cx="170" cy="65" r="2" fill="#111827"/>
+        <path d="M236 16 C238 42, 244 65, 255 76 C268 88, 305 98, 345 103 C365 105, 385 103, 392 98 C396 94, 386 89, 375 91 C364 93, 360 102, 368 107 C376 112, 388 105, 382 95 C375 84, 340 86, 302 93 C240 104, 120 118, 48 114 C34 113, 32 106, 48 101 C88 89, 178 72, 242 63" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M312 92 C318 102, 324 112, 332 114 C339 115, 346 105, 352 94" fill="none" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+    `);
+  </script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            forest: {
+              50: '#f4f7f4',
+              100: '#e4ebe4',
+              200: '#c7d6c8',
+              700: '#2a3f2d',
+              800: '#233426',
+              900: '#131d15',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f4f7f4; color: #131d15; }
+    .tab-btn-active {
+      background-color: #233426;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(35, 52, 38, 0.2);
+    }
+    .tab-btn-inactive {
+      background-color: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .tab-btn-inactive:hover { background-color: #f8fafc; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- MESEJ NOTIFIKASI TERAPUNG (TOAST) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- SKRIN LOG MASUK (SULIT) -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-forest-50 via-white to-emerald-50">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-forest-200 p-6 sm:p-8">
+      <div class="flex flex-col items-center text-center mb-6">
+        <!-- Logo PPD Bentong -->
+        <div class="w-64 h-36 rounded-2xl border border-forest-200 bg-white flex items-center justify-center p-2 shadow-sm mb-4 overflow-hidden">
+          <img id="loginLogoImg" src="https://lh3.googleusercontent.com/d/1Crdy2tYqW6EdPaBa934QL4xoLY9Urxfs" onerror="this.onerror=null; this.src='logo-ppd-bentong.png';" alt="Logo PPD Bentong" class="max-h-full max-w-full object-contain" />
+        </div>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-rose-50 text-rose-800 border border-rose-200 tracking-wide mb-3">
+          SULIT • AKSES TERHAD PENTADBIR
+        </span>
+        <h1 class="text-2xl font-extrabold text-forest-900 leading-tight">
+          Sistem Pertukaran dan Penempatan Guru Daerah Bentong
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1.5 font-medium">
+          Pejabat Pendidikan Daerah Bentong • Sektor Pengurusan Sekolah
+        </p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-forest-900 mb-1.5">ID Pengguna Pentadbir</label>
+          <input type="text" id="loginUserId" required autocomplete="username" placeholder="Masukkan ID Pengguna" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-forest-900 mb-1.5">Kata Laluan</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Masukkan Kata Laluan" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+        </div>
+        <button type="submit" class="w-full bg-forest-800 hover:bg-forest-900 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition text-sm">
+          Log Masuk ke Sistem
+        </button>
+      </form>
+
+      <div class="mt-4 text-center">
+        <button type="button" onclick="openHelpRequestModal()" class="text-xs font-bold text-forest-800 underline hover:text-forest-900 leading-relaxed">
+          Lupa ID Pengguna atau Kata Laluan? Mohon Bantuan Admin Utama
+        </button>
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 text-center text-[11px] text-slate-500">
+        Keselamatan Data RAM • Tiada rekod guru disimpan dalam pelayan awam.
+      </div>
+    </div>
+  </div>
+
+  <!-- ANTARAMUKA UTAMA DASHBOARD -->
+  <div id="mainApp" class="hidden flex-1 flex flex-col">
+    <!-- HEADER UTAMA -->
+    <header class="bg-white border-b border-forest-200 shadow-sm no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="flex flex-col items-center shrink-0">
+            <div class="w-32 h-20 rounded-xl border border-forest-200 bg-white flex items-center justify-center p-1.5 overflow-hidden shadow-xs">
+              <img id="headerLogoImg" src="https://lh3.googleusercontent.com/d/1Crdy2tYqW6EdPaBa934QL4xoLY9Urxfs" onerror="this.onerror=null; this.src='logo-ppd-bentong.png';" alt="Logo PPD Bentong" class="max-h-full max-w-full object-contain" />
+            </div>
+            <!-- Hanya Admin Utama boleh tukar logo -->
+            <label id="btnChangeLogoWrap" class="hidden mt-1 text-[11px] font-bold text-forest-800 hover:underline cursor-pointer">
+              Tukar Logo
+              <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+            </label>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-50 text-rose-800 border border-rose-200">
+                SULIT • KEGUNAAN DALAMAN PPD BENTONG
+              </span>
+              <span id="activeRoleBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-forest-100 text-forest-900">
+                Admin Utama
+              </span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-extrabold text-forest-900 leading-snug">
+              Sistem Pertukaran dan Penempatan Guru Daerah Bentong
+            </h1>
+            <p id="loggedUserInfo" class="text-xs text-slate-600 font-medium mt-0.5">
+              Pegawai Bertugas: -
+            </p>
+          </div>
+        </div>
+
+        <!-- BAR BUTANG TINDAKAN ATAS -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnManualHeader" onclick="openManualModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100 transition">
+            Manual Pengguna (Word/PDF)
+          </button>
+          <button type="button" onclick="openChangeCredsModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">
+            Tukar ID &amp; Kata Laluan
+          </button>
+          <button type="button" onclick="clearSessionData()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition">
+            Kosongkan Data Sesi
+          </button>
+          <button type="button" onclick="handleLogout()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-700 text-white hover:bg-rose-800 transition">
+            Log Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGASI TAB UTAMA -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 pt-1 overflow-x-auto">
+        <div class="flex items-center gap-2 min-w-max">
+          <button type="button" id="tabBtn-upload" onclick="switchTab('upload')" class="tab-btn-active px-4 py-2.5 rounded-xl text-xs font-bold transition">
+            1. Muat Naik Data (SR &amp; SM)
+          </button>
+          <button type="button" id="tabBtn-calculator" onclick="switchTab('calculator')" class="tab-btn-inactive px-4 py-2.5 rounded-xl text-xs font-bold transition">
+            2. Kalkulator &amp; Penilaian Pergerakan
+          </button>
+          <button type="button" id="tabBtn-archive" onclick="switchTab('archive')" class="tab-btn-inactive px-4 py-2.5 rounded-xl text-xs font-bold transition">
+            3. Arkib Rekod Output (<span id="archiveCountBadge">0</span>)
+          </button>
+          <button type="button" id="tabBtn-directory" onclick="switchTab('directory')" class="tab-btn-inactive px-4 py-2.5 rounded-xl text-xs font-bold transition">
+            4. Direktori Zon Sekolah Bentong
+          </button>
+          <button type="button" id="tabBtn-analysis" onclick="switchTab('analysis')" class="tab-btn-inactive px-4 py-2.5 rounded-xl text-xs font-bold transition">
+            5. Analisis Kedudukan Guru
+          </button>
+          <button type="button" id="tabBtn-admin" onclick="switchTab('admin')" class="hidden tab-btn-inactive px-4 py-2.5 rounded-xl text-xs font-bold transition">
+            6. Kawalan Peranan Admin
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KANDUNGAN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- TAB 1: MUAT NAIK DATA TERKINI (SR & SM) -->
+      <section id="tabPanel-upload" class="space-y-6">
+        <div class="bg-white rounded-2xl border border-forest-200 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-forest-900">Muat Naik Data Terkini e-Operasi (SR &amp; SM)</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Muat naik fail eksport Excel (.xlsx / .xls) atau CSV daripada sistem e-Operasi. Data diproses dalam memori sesi (RAM) sahaja.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">SR: <span id="statSrCount">0</span> guru</span>
+              <span class="px-3 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">SM: <span id="statSmCount">0</span> guru</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+            <!-- Kotak Muat Naik SR -->
+            <div class="rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 p-5 flex flex-col justify-between">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-100 text-emerald-900 mb-2">SEKOLAH RENDAH (SR)</span>
+                <h3 class="text-sm font-bold text-forest-900">Fail Data Guru Sekolah Rendah</h3>
+                <p class="text-xs text-slate-600 mt-1">Merangkumi SK, SJKC, dan SJKT Daerah Bentong (mengecualikan sekolah khas CHA0002 secara automatik).</p>
+              </div>
+              <div class="mt-4">
+                <label class="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer transition">
+                  Pilih Fail Excel / CSV (SR)
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event, 'SR')" class="hidden" />
+                </label>
+                <p id="srFileStatus" class="text-[11px] text-slate-600 mt-2 font-medium">Tiada fail dimuat naik lagi.</p>
+              </div>
+            </div>
+
+            <!-- Kotak Muat Naik SM -->
+            <div class="rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50/40 p-5 flex flex-col justify-between">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-sky-100 text-sky-900 mb-2">SEKOLAH MENENGAH (SM)</span>
+                <h3 class="text-sm font-bold text-forest-900">Fail Data Guru Sekolah Menengah</h3>
+                <p class="text-xs text-slate-600 mt-1">Merangkumi SMK, SMKA, SMJK, dan Kolej Vokasional Daerah Bentong (mengecualikan CRA0001 secara automatik).</p>
+              </div>
+              <div class="mt-4">
+                <label class="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer transition">
+                  Pilih Fail Excel / CSV (SM)
+                  <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event, 'SM')" class="hidden" />
+                </label>
+                <p id="smFileStatus" class="text-[11px] text-slate-600 mt-2 font-medium">Tiada fail dimuat naik lagi.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pratonton Rekod Guru -->
+          <div class="mt-6 pt-5 border-t border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <h3 class="text-sm font-extrabold text-forest-900">Pratonton Rekod Guru Dimuat Naik (<span id="previewTotalCount">0</span> Rekod)</h3>
+              <div class="flex flex-wrap gap-2">
+                <select id="previewLevelFilter" onchange="renderPreviewTable()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white">
+                  <option value="ALL">Semua Peringkat (SR + SM)</option>
+                  <option value="SR">Sekolah Rendah (SR)</option>
+                  <option value="SM">Sekolah Menengah (SM)</option>
+                </select>
+                <input type="text" id="previewSearchInput" oninput="renderPreviewTable()" placeholder="Cari nama, No. KP, sekolah, opsyen..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs w-64" />
+              </div>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-forest-100 text-forest-900 font-bold">
+                  <tr>
+                    <th class="p-2.5 border-b">Bil</th>
+                    <th class="p-2.5 border-b">Peringkat</th>
+                    <th class="p-2.5 border-b">Nama Guru &amp; No. KP</th>
+                    <th class="p-2.5 border-b">Umur / Status</th>
+                    <th class="p-2.5 border-b">Sekolah Semasa &amp; Zon</th>
+                    <th class="p-2.5 border-b">Opsyen 1 / Opsyen 2</th>
+                    <th class="p-2.5 border-b">Tempoh Khidmat</th>
+                  </tr>
+                </thead>
+                <tbody id="previewTableBody" class="divide-y divide-slate-100">
+                  <tr>
+                    <td colspan="7" class="p-6 text-center text-slate-500">Sila muat naik fail e-Operasi SR atau SM di atas untuk melihat pratonton data guru.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: KALKULATOR & PENILAIAN PERGERAKAN -->
+      <section id="tabPanel-calculator" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-forest-200 p-5 sm:p-6 shadow-xs">
+          <div class="pb-4 border-b border-slate-100">
+            <h2 class="text-base sm:text-lg font-extrabold text-forest-900">Kalkulator &amp; Penilaian Cadangan Pertukaran / Penempatan Guru</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Tetapkan parameter penapisan di bawah. Guru yang berada 1 tahun sebelum persaraan (umur 54, 55, 57, 59 tahun) dilindungi secara automatik.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
+            <div>
+              <label class="block text-xs font-bold text-forest-900 mb-1">1. Peringkat Sekolah</label>
+              <select id="calcLevel" onchange="updateCalcOptions()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-semibold bg-white">
+                <option value="SR">Sekolah Rendah (SR)</option>
+                <option value="SM">Sekolah Menengah (SM)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest-900 mb-1">2. Kategori Jawatan / Peranan</label>
+              <select id="calcCategory" onchange="updateCalcOptions()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-semibold bg-white">
+                <option value="ALL">Semua Kategori Guru</option>
+                <option value="GAB">Guru Akademik Biasa (GAB)</option>
+                <option value="GPI">Guru Pendidikan Islam (GPI)</option>
+                <option value="GPM">Guru Perpustakaan &amp; Media (GPM)</option>
+                <option value="GDATA">Guru Data / ICT</option>
+                <option value="GBK">Guru Bimbingan &amp; Kaunseling (GBK)</option>
+                <option value="PEMULIHAN">Guru Pemulihan Khas</option>
+                <option value="PRA">Guru Prasekolah</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest-900 mb-1">3. Opsyen Dominan Spesifik</label>
+              <select id="calcOpsyen" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-semibold bg-white">
+                <option value="ALL">Semua Opsyen Berkaitan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest-900 mb-1">4. Skop Zon Pergerakan</label>
+              <select id="calcZoneScope" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-semibold bg-white">
+                <option value="SAME_ZONE">Dalam Zon Geografi Yang Sama</option>
+                <option value="CROSS_ZONE">Rentas Zon (Antara Zon Berbeza)</option>
+                <option value="ALL_BENTONG">Semua Sekolah Daerah Bentong</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest-900 mb-1">5. Tempoh Minimum Khidmat Semasa</label>
+              <select id="calcMinYears" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-semibold bg-white">
+                <option value="0">Tiada Had Minimum (Semua Tempoh)</option>
+                <option value="2">2 Tahun dan Ke Atas</option>
+                <option value="3" selected>3 Tahun dan Ke Atas</option>
+                <option value="5">5 Tahun dan Ke Atas</option>
+                <option value="8">8 Tahun dan Ke Atas</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-forest-900 mb-1">6. Mod Rantaian Pertukaran</label>
+              <select id="calcChainMode" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-semibold bg-white">
+                <option value="2">Suka Sama Suka / Silang 2 Sekolah (A ↔ B)</option>
+                <option value="3">Rantaian Pusingan 3 Sekolah (A → B → C → A)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- CADANGAN NAMA GURU PILIHAN ADMIN (OPTIONAL) -->
+          <div class="mt-4 p-4 rounded-2xl bg-amber-50/70 border border-amber-200">
+            <label class="block text-xs font-extrabold text-amber-950 mb-1">
+              Cadangan Nama Guru Pilihan Admin (Pilihan — Kosongkan untuk Janaan Automatik Penuh)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="manualTeacherInput" list="teacherDatalist" placeholder="Taip nama penuh atau No. KP guru yang ingin digerakkan..." class="flex-1 rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-xs" />
+              <datalist id="teacherDatalist"></datalist>
+              <button type="button" onclick="document.getElementById('manualTeacherInput').value=''" class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-bold text-amber-900 hover:bg-amber-100">
+                Kosongkan Nama
+              </button>
+            </div>
+            <p class="text-[11px] text-amber-900 mt-1.5">
+              Nota: Jika anda memilih guru berumur <strong>54, 55, 57, atau 59 tahun</strong> (lagi 1 tahun menuju persaraan 55/56/58/60 tahun), sistem akan memaparkan notis amaran dan pilihan pengesahan.
+            </p>
+          </div>
+
+          <!-- SENARAI GURU DITOLAK / DIKECUALIKAN DALAM SESI -->
+          <div id="excludedTeachersBox" class="hidden mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-rose-900">Senarai Guru Ditolak / Dikecualikan Dalam Sesi Ini (<span id="excludedCount">0</span>)</span>
+              <button type="button" onclick="clearExcludedTeachers()" class="text-[11px] font-bold text-rose-700 underline">Set Semula Pengecualian</button>
+            </div>
+            <div id="excludedListBadges" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <button type="button" onclick="initiateCalculation()" class="px-6 py-3 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs sm:text-sm font-extrabold shadow-md transition">
+              Jana Cadangan Pergerakan / Pertukaran Guru
+            </button>
+          </div>
+        </div>
+
+        <!-- PAPARAN HASIL CADANGAN -->
+        <div id="calcResultContainer" class="hidden bg-white rounded-2xl border border-forest-200 p-5 sm:p-6 shadow-xs space-y-5"></div>
+      </section>
+
+      <!-- TAB 3: ARKIB REKOD OUTPUT -->
+      <section id="tabPanel-archive" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-forest-200 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-forest-900">Arkib Rekod Cadangan &amp; Penolakan Sesi</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Rekod cadangan pertukaran yang disimpan dan catatan sebab penolakan calon sepanjang sesi aktif.</p>
+            </div>
+            <button type="button" onclick="exportArchiveExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs">
+              Muat Turun Excel Arkib (.xlsx)
+            </button>
+          </div>
+
+          <div id="archiveListContainer" class="mt-5 space-y-4">
+            <div class="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-2xl">
+              Belum ada rekod cadangan disimpan dalam arkib sesi ini.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DIREKTORI ZON SEKOLAH BENTONG -->
+      <section id="tabPanel-directory" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-forest-200 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-forest-900">Direktori Rasmi Sekolah &amp; Zon Geografi Daerah Bentong</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Rujukan kod sekolah, aliran (SK, SJKC, SJKT, SMK), dan pembahagian zon penempatan daerah.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="dirZoneFilter" onchange="renderDirectoryTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+                <option value="ALL">Semua Zon Bentong</option>
+                <option value="BANDAR">Zon Bandar</option>
+                <option value="KARAK">Zon Karak</option>
+                <option value="PELANGAI">Zon Pelangai</option>
+                <option value="LURAH BILUT">Zon Lurah Bilut</option>
+                <option value="GENTING">Zon Genting</option>
+                <option value="BUKIT TINGGI">Zon Bukit Tinggi</option>
+              </select>
+              <input type="text" id="dirSearchInput" oninput="renderDirectoryTable()" placeholder="Cari kod atau nama sekolah..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs w-56" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto mt-4 rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-forest-100 text-forest-900 font-bold">
+                <tr>
+                  <th class="p-2.5 border-b">Kod Sekolah</th>
+                  <th class="p-2.5 border-b">Nama Sekolah</th>
+                  <th class="p-2.5 border-b">Peringkat</th>
+                  <th class="p-2.5 border-b">Aliran</th>
+                  <th class="p-2.5 border-b">Zon Daerah</th>
+                </tr>
+              </thead>
+              <tbody id="directoryTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ANALISIS KEDUDUKAN & DEMOGRAFI GURU -->
+      <section id="tabPanel-analysis" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-forest-200 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-forest-900">Analisis Kedudukan &amp; Demografi Guru Daerah Bentong</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Pecahan guru mengikut Jantina, Opsyen 1, Opsyen 2, Negeri Asal, Daerah Alamat, Zon, dan Sekolah.</p>
+            </div>
+            <button type="button" onclick="exportAnalysisExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs">
+              Muat Turun Excel Analisis (.xlsx)
+            </button>
+          </div>
+
+          <!-- PENAPIS ANALISIS -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 bg-forest-50 p-4 rounded-2xl border border-forest-200">
+            <div>
+              <label class="block text-[11px] font-bold text-forest-900 mb-1">Peringkat Sekolah</label>
+              <select id="anaLevelFilter" onchange="renderAnalysisDashboard()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+                <option value="ALL">Semua (SR + SM)</option>
+                <option value="SR">Sekolah Rendah (SR)</option>
+                <option value="SM">Sekolah Menengah (SM)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-forest-900 mb-1">Zon Geografi Bentong</label>
+              <select id="anaZoneFilter" onchange="renderAnalysisDashboard()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+                <option value="ALL">Semua Zon Daerah</option>
+                <option value="BANDAR">Zon Bandar</option>
+                <option value="KARAK">Zon Karak</option>
+                <option value="PELANGAI">Zon Pelangai</option>
+                <option value="LURAH BILUT">Zon Lurah Bilut</option>
+                <option value="GENTING">Zon Genting</option>
+                <option value="BUKIT TINGGI">Zon Bukit Tinggi</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-forest-900 mb-1">Carian Sekolah / Opsyen / Negeri</label>
+              <input type="text" id="anaKeywordInput" oninput="renderAnalysisDashboard()" placeholder="Taip kata kunci penapisan..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white" />
+            </div>
+          </div>
+
+          <!-- KAD RINGKASAN UTAMA -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+            <div class="p-4 rounded-2xl bg-forest-900 text-white">
+              <div class="text-[11px] font-semibold text-forest-200">Jumlah Keseluruhan Guru</div>
+              <div id="anaTotalTeachers" class="text-2xl font-extrabold mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200">
+              <div class="text-[11px] font-bold text-sky-900">Guru Lelaki</div>
+              <div id="anaMaleCount" class="text-2xl font-extrabold text-sky-950 mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200">
+              <div class="text-[11px] font-bold text-rose-900">Guru Perempuan</div>
+              <div id="anaFemaleCount" class="text-2xl font-extrabold text-rose-950 mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+              <div class="text-[11px] font-bold text-amber-900">Bakal Bersara (1 Tahun Lagi)</div>
+              <div id="anaPreRetireCount" class="text-2xl font-extrabold text-amber-950 mt-1">0</div>
+            </div>
+          </div>
+
+          <!-- PECAHAN 6 DIMENSI -->
+          <div id="anaBreakdownGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-5"></div>
+
+          <!-- JADUAL KEDUDUKAN MENGIKUT SEKOLAH -->
+          <div class="mt-6 pt-5 border-t border-slate-100">
+            <h3 class="text-sm font-extrabold text-forest-900 mb-3">Jadual Kedudukan Bilangan Guru Mengikut Sekolah</h3>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-forest-100 text-forest-900 font-bold">
+                  <tr>
+                    <th class="p-2.5 border-b">Kod</th>
+                    <th class="p-2.5 border-b">Nama Sekolah</th>
+                    <th class="p-2.5 border-b">Zon</th>
+                    <th class="p-2.5 border-b text-center">Lelaki</th>
+                    <th class="p-2.5 border-b text-center">Perempuan</th>
+                    <th class="p-2.5 border-b text-center">Jumlah Guru</th>
+                  </tr>
+                </thead>
+                <tbody id="anaSchoolTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: KAWALAN PERANAN ADMIN (DIJANA SECARA DINAMIK UNTUK ADMIN UTAMA SAHAJA) -->
+      <section id="tabPanel-admin" class="hidden space-y-6"></section>
+
+    </main>
+  </div>
+
+  <!-- MODAL 1: NOTIS PERTIMBANGAN GURU BAKAL BERSARA (1 TAHUN LAGI) -->
+  <div id="retirementWarningModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-2 border-amber-400">
+      <div class="flex items-center gap-3 mb-3">
+        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+          NOTIS PERTIMBANGAN PERSARAAN (1 TAHUN LAGI)
+        </span>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-900">Peringatan: Guru Pilihan Bakal Bersara Dalam Tempoh Setahun</h3>
+      <div id="retirementWarningBody" class="mt-3 text-xs sm:text-sm text-slate-700 space-y-2 leading-relaxed bg-amber-50/70 p-4 rounded-2xl border border-amber-200"></div>
+      <div class="mt-5 flex flex-col sm:flex-row justify-end gap-2.5">
+        <button type="button" onclick="cancelPreRetirementMove()" class="px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold">
+          Batalkan Pergerakan / Pertukaran Guru Ini
+        </button>
+        <button type="button" onclick="proceedPreRetirementMove()" class="px-4 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold">
+          Teruskan Pergerakan / Pertukaran
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: MANUAL PENGGUNA RASMI (WORD & PDF) -->
+  <div id="manualModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-forest-200 my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-100 text-emerald-900 mb-1">DOKUMEN PANDUAN TEST RUN</span>
+          <h3 id="manualModalTitle" class="text-base sm:text-lg font-extrabold text-forest-900">Manual Pengguna Rasmi Sistem (MS Word &amp; PDF)</h3>
+        </div>
+        <button type="button" onclick="closeManualModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">✕</button>
+      </div>
+
+      <!-- Ruangan Muat Naik Tandatangan (Hanya dipaparkan untuk Admin Utama) -->
+      <div id="signatureUploadAdminOnlyBox" class="hidden mt-4 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h4 class="text-xs font-extrabold text-amber-950">Ruangan Tanda Tangan Pembina Sistem (Admin Utama)</h4>
+          <p class="text-[11px] text-amber-900 mt-0.5">Muat naik fail imej tandatangan rasmi jika ingin menggantikan tandatangan lalai dalam dokumen.</p>
+          <label class="inline-block mt-2 px-3 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-900 text-white text-[11px] font-bold cursor-pointer">
+            Pilih Fail Imej Tanda Tangan (.png / .jpg)
+            <input type="file" accept="image/*" onchange="handleSignatureUpload(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="bg-white p-2 rounded-xl border border-amber-200 flex items-center justify-center shrink-0">
+          <img id="modalSigPreview" src="https://lh3.googleusercontent.com/d/1wWO_HGzpG7dErIZo-bxYhklMzUb9o_Zn" onerror="this.onerror=null; this.src='tandatangan-pembina.png';" alt="Pratonton Tandatangan" class="h-14 object-contain" />
+        </div>
+      </div>
+
+      <div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
+        <div class="font-extrabold text-forest-900">Kandungan Dokumen Manual Yang Akan Dijana:</div>
+        <ul class="list-disc pl-5 space-y-1.5">
+          <li><strong>Tujuan &amp; Falsafah Sistem:</strong> Tadbir urus berasaskan data tepat (<em>Evidence-Based</em>), keseimbangan keperluan &amp; kebajikan guru (perlindungan 1 tahun sebelum persaraan 55/56/58/60 tahun), kuasa keputusan di tangan pentadbir (<em>Human-in-the-Loop</em>), dan keselamatan data RAM tanpa pelayan awam.</li>
+          <li><strong>Peranan &amp; Hak Akses Pentadbir:</strong> Perbezaan kuasa mutlak <em>Admin Utama</em> (Tab 1–6 + Tukar Logo) dan kuasa operasi <em>Admin Lantikan</em> (Tab 1–5).</li>
+          <li><strong>Panduan Langkah Demi Langkah:</strong> Muat naik data e-Operasi (Tab 1), Kalkulator &amp; Penilaian Pergerakan (Tab 2), Arkib Output (Tab 3), Direktori Zon (Tab 4), Analisis Kedudukan Guru (Tab 5), dan Kawalan Peranan Admin (Tab 6).</li>
+          <li><strong>Perakuan Pembina Sistem:</strong> Diaturcara oleh <strong>Mohamad Razi bin Zulkifli</strong>, Penolong Pegawai Pendidikan Daerah (Pendidikan Islam), PPD Bentong (No. Tel: <strong>019-9317825</strong>) beserta imej tandatangan rasmi.</li>
+        </ul>
+      </div>
+
+      <div class="mt-5 flex flex-wrap justify-end gap-2.5">
+        <button type="button" onclick="closeManualModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50">
+          Tutup
+        </button>
+        <button type="button" id="btnExportManualWord" onclick="exportManualWord()" class="px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold">
+          Muat Turun Manual MS Word (.doc)
+        </button>
+        <button type="button" id="btnExportManualPdf" onclick="printManualPDF()" class="px-4 py-2.5 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold">
+          Muat Turun Fail PDF (.pdf)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: TUKAR ID & KATA LALUAN PENGGUNA SEMASA -->
+  <div id="changeCredsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-forest-200">
+      <h3 class="text-base font-extrabold text-forest-900">Tukar ID Pengguna &amp; Kata Laluan Anda</h3>
+      <p class="text-xs text-slate-600 mt-1">Perubahan disimpan secara kekal pada pelayar ini dan direkodkan untuk pemantauan Admin Utama.</p>
+      <form onsubmit="saveOwnCredentials(event)" class="mt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-800 mb-1">ID Pengguna Baharu</label>
+          <input type="text" id="editOwnUserId" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-800 mb-1">Kata Laluan Baharu</label>
+          <input type="text" id="editOwnPassword" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeChangeCredsModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-bold">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: PERMOHONAN BANTUAN LUPA ID / KATA LALUAN (DARI SKRIN LOG MASUK) -->
+  <div id="helpRequestModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-forest-200">
+      <h3 class="text-base font-extrabold text-forest-900">Mohon Bantuan Reset ID / Kata Laluan</h3>
+      <p class="text-xs text-slate-600 mt-1">Lengkapkan maklumat di bawah untuk menjana mesej permohonan rasmi kepada Admin Utama PPD Bentong.</p>
+      <form onsubmit="submitHelpRequest(event)" class="mt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-800 mb-1">Nama Penuh Pegawai</label>
+          <input type="text" id="helpOfficerName" required placeholder="Contoh: Ahmad bin Ali" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-800 mb-1">Jenis Masalah Akses</label>
+          <select id="helpIssueType" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs font-semibold bg-white">
+            <option value="Lupa Kata Laluan Sahaja">Terlupa Kata Laluan Sahaja (Ingat ID)</option>
+            <option value="Lupa ID Pengguna Sahaja">Terlupa ID Pengguna Sahaja (Ingat Kata Laluan)</option>
+            <option value="Lupa Kedua-duanya (ID & Kata Laluan)">Terlupa Kedua-duanya (ID &amp; Kata Laluan)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-800 mb-1">Catatan Tambahan / ID Terakhir Diingati (Jika Ada)</label>
+          <input type="text" id="helpNotes" placeholder="Contoh: Unit Pendidikan Islam / admin_upi" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeHelpRequestModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Tutup</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-forest-800 text-white text-xs font-bold">Hantar &amp; Salin Mesej Bantuan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: SLIP MAKLUMAT ID & KATA LALUAN (ANTI-SANDBOX CLIPBOARD) -->
+  <div id="credentialSlipModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-forest-200">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <h3 class="text-base font-extrabold text-forest-900">Slip Maklumat ID Pengguna &amp; Kata Laluan</h3>
+        <button type="button" onclick="closeCredentialSlipModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold text-xs">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 mt-2">Teks di bawah sedia untuk disalin atau dihantar terus kepada pegawai berkenaan:</p>
+      <textarea id="credentialSlipTextarea" rows="7" readonly class="w-full mt-3 rounded-2xl border border-slate-300 bg-slate-50 p-3.5 text-xs font-mono text-slate-900 focus:outline-none"></textarea>
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="button" onclick="closeCredentialSlipModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Tutup</button>
+        <button type="button" onclick="copyFromSlipTextarea()" class="px-4 py-2 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold">Salin Teks Slip</button>
+        <a id="whatsappSlipLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Hantar ke WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI ASAS, SEKOLAH DAERAH BENTONG & PEMBOLEH UBAH GLOBAL
+    // =========================================================================
+    const STORAGE_KEYS = {
+      ACCOUNTS: 'ppd_bentong_admin_accounts_v2',
+      LOGS: 'ppd_bentong_admin_logs_v2',
+      HELP_REQUESTS: 'ppd_bentong_help_requests_v2',
+      CUSTOM_LOGO: 'ppd_bentong_custom_logo_v2',
+      CUSTOM_SIG: 'ppd_bentong_custom_sig_v2'
+    };
+
+    const GDRIVE_LOGO_URL = 'https://lh3.googleusercontent.com/d/1Crdy2tYqW6EdPaBa934QL4xoLY9Urxfs';
+    const GDRIVE_SIG_URL = 'https://lh3.googleusercontent.com/d/1wWO_HGzpG7dErIZo-bxYhklMzUb9o_Zn';
+
+    const EXCLUDED_SCHOOL_CODES = new Set(['CHA0002', 'CRA0001']);
+    const PRE_RETIREMENT_AGES = new Set([54, 55, 57, 59]); // 1 tahun sebelum persaraan 55, 56, 58, 60 tahun
+
+    const BENTONG_SCHOOLS = [
+      // SEKOLAH RENDAH - ZON BANDAR
+      { code: 'CBA0001', name: 'SK SULAIMAN', level: 'SR', stream: 'SK', zone: 'BANDAR' },
+      { code: 'CBA0002', name: 'SK TUANKU FATIMAH', level: 'SR', stream: 'SK', zone: 'BANDAR' },
+      { code: 'CBA0003', name: 'SK BUKIT PIATU', level: 'SR', stream: 'SK', zone: 'BANDAR' },
+      { code: 'CBA0004', name: 'SK SUNGAI MARONG', level: 'SR', stream: 'SK', zone: 'BANDAR' },
+      { code: 'CBA0013', name: 'SK LEBU', level: 'SR', stream: 'SK', zone: 'BANDAR' },
+      { code: 'CBB0014', name: 'SK METHODIST', level: 'SR', stream: 'SK', zone: 'BANDAR' },
+      { code: 'CBC0021', name: 'SJK(C) KHAI MUN PAGI', level: 'SR', stream: 'SJKC', zone: 'BANDAR' },
+      { code: 'CBC0022', name: 'SJK(C) KHAI MUN REPAS', level: 'SR', stream: 'SJKC', zone: 'BANDAR' },
+      { code: 'CBC0023', name: 'SJK(C) KHAI MUN CHAMANG', level: 'SR', stream: 'SJKC', zone: 'BANDAR' },
+      { code: 'CBC0024', name: 'SJK(C) KETARI', level: 'SR', stream: 'SJKC', zone: 'BANDAR' },
+      { code: 'CBC0025', name: 'SJK(C) PERTING', level: 'SR', stream: 'SJKC', zone: 'BANDAR' },
+      { code: 'CBC0026', name: 'SJK(C) SUNGAI DUA', level: 'SR', stream: 'SJKC', zone: 'BANDAR' },
+      { code: 'CBD0035', name: 'SJK(T) BENTONG', level: 'SR', stream: 'SJKT', zone: 'BANDAR' },
+      { code: 'CBD0036', name: 'SJK(T) LURAH BILUT', level: 'SR', stream: 'SJKT', zone: 'LURAH BILUT' },
+      // SEKOLAH RENDAH - ZON LURAH BILUT
+      { code: 'CBA0011', name: 'SK (FELDA) LURAH BILUT', level: 'SR', stream: 'SK', zone: 'LURAH BILUT' },
+      { code: 'CBC0033', name: 'SJK(C) LURAH BILUT', level: 'SR', stream: 'SJKC', zone: 'LURAH BILUT' },
+      // SEKOLAH RENDAH - ZON BUKIT TINGGI & GENTING
+      { code: 'CBA0012', name: 'SK JANDA BAIK', level: 'SR', stream: 'SK', zone: 'BUKIT TINGGI' },
+      { code: 'CBA0016', name: 'SK BUKIT TINGGI', level: 'SR', stream: 'SK', zone: 'BUKIT TINGGI' },
+      { code: 'CBC0027', name: 'SJK(C) BUKIT TINGGI', level: 'SR', stream: 'SJKC', zone: 'BUKIT TINGGI' },
+      { code: 'CBA0017', name: 'SK SRI LAYANG', level: 'SR', stream: 'SK', zone: 'GENTING' },
+      // SEKOLAH RENDAH - ZON KARAK
+      { code: 'CBA0005', name: 'SK KARAK', level: 'SR', stream: 'SK', zone: 'KARAK' },
+      { code: 'CBA0006', name: 'SK SRI TELEMONG', level: 'SR', stream: 'SK', zone: 'KARAK' },
+      { code: 'CBA0007', name: 'SK JAMBU RIAS', level: 'SR', stream: 'SK', zone: 'KARAK' },
+      { code: 'CBA0014', name: 'SK (FELDA) MEMPAGA 1', level: 'SR', stream: 'SK', zone: 'KARAK' },
+      { code: 'CBA0015', name: 'SK (FELDA) MEMPAGA 2', level: 'SR', stream: 'SK', zone: 'KARAK' },
+      { code: 'CBC0028', name: 'SJK(C) KARAK', level: 'SR', stream: 'SJKC', zone: 'KARAK' },
+      { code: 'CBC0029', name: 'SJK(C) TELEMONG', level: 'SR', stream: 'SJKC', zone: 'KARAK' },
+      { code: 'CBC0030', name: 'SJK(C) MANCHIS', level: 'SR', stream: 'SJKC', zone: 'PELANGAI' },
+      { code: 'CBD0037', name: 'SJK(T) KARAK', level: 'SR', stream: 'SJKT', zone: 'KARAK' },
+      { code: 'CBD0038', name: 'SJK(T) LADANG RENJOK', level: 'SR', stream: 'SJKT', zone: 'KARAK' },
+      { code: 'CBD0039', name: 'SJK(T) SRI TELEMONG', level: 'SR', stream: 'SJKT', zone: 'KARAK' },
+      // SEKOLAH RENDAH - ZON PELANGAI
+      { code: 'CBA0008', name: 'SK PELANGAI', level: 'SR', stream: 'SK', zone: 'PELANGAI' },
+      { code: 'CBA0009', name: 'SK SIMPANG PELANGAI', level: 'SR', stream: 'SK', zone: 'PELANGAI' },
+      { code: 'CBA0010', name: 'SK (FELDA) CHEMOMOI', level: 'SR', stream: 'SK', zone: 'PELANGAI' },
+      { code: 'CBA0018', name: 'SK (FELDA) KEMASUL', level: 'SR', stream: 'SK', zone: 'PELANGAI' },
+      { code: 'CBA0019', name: 'SK (FELDA) SUNGAI KEMAHAL', level: 'SR', stream: 'SK', zone: 'PELANGAI' },
+      { code: 'CBC0031', name: 'SJK(C) SUNGAI PERTANG', level: 'SR', stream: 'SJKC', zone: 'PELANGAI' },
+      { code: 'CBC0032', name: 'SJK(C) KEMAYAN', level: 'SR', stream: 'SJKC', zone: 'PELANGAI' },
+      // SEKOLAH MENENGAH
+      { code: 'CEA0014', name: 'SMK SULAIMAN', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
+      { code: 'CEA0015', name: 'SMK KETARI', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
+      { code: 'CEA0016', name: 'SMK BENTONG', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
+      { code: 'CEB0019', name: 'SMK METHODIST', level: 'SM', stream: 'SMK', zone: 'BANDAR' },
+      { code: 'CEB0020', name: 'SMJK KHAI MUN', level: 'SM', stream: 'SMJK', zone: 'BANDAR' },
+      { code: 'CEB0021', name: 'SMJK KATHOLIK', level: 'SM', stream: 'SMJK', zone: 'BANDAR' },
+      { code: 'CEA0017', name: 'SMK (FELDA) LURAH BILUT', level: 'SM', stream: 'SMK', zone: 'LURAH BILUT' },
+      { code: 'CEA0054', name: 'SMK BUKIT TINGGI', level: 'SM', stream: 'SMK', zone: 'BUKIT TINGGI' },
+      { code: 'CEA0055', name: 'SMK SRI LAYANG', level: 'SM', stream: 'SMK', zone: 'GENTING' },
+      { code: 'CEA0018', name: 'SMK KARAK', level: 'SM', stream: 'SMK', zone: 'KARAK' },
+      { code: 'CEA0053', name: 'SMK KARAK SETIA', level: 'SM', stream: 'SMK', zone: 'KARAK' },
+      { code: 'CEA0056', name: 'SMK (FELDA) MEMPAGA', level: 'SM', stream: 'SMK', zone: 'KARAK' },
+      { code: 'CEA0057', name: 'SMK TELEMONG', level: 'SM', stream: 'SMK', zone: 'KARAK' },
+      { code: 'CEA0052', name: 'SMK (FELDA) CHEMOMOI', level: 'SM', stream: 'SMK', zone: 'PELANGAI' },
+      { code: 'CEA0058', name: 'SMK SERI PELANGAI', level: 'SM', stream: 'SMK', zone: 'PELANGAI' },
+      { code: 'RFT0001', name: 'SMKA SULTANAH HAJJAH KALSOM / AGAMA', level: 'SM', stream: 'SMKA', zone: 'BANDAR' }
+    ];
+
+    const SCHOOL_MAP = {};
+    BENTONG_SCHOOLS.forEach(s => { SCHOOL_MAP[s.code] = s; });
+
+    const MALAYSIA_STATES = [
+      'PAHANG', 'SELANGOR', 'PERAK', 'KEDAH', 'PULAU PINANG', 'PERLIS',
+      'KELANTAN', 'TERENGGANU', 'JOHOR', 'MELAKA', 'NEGERI SEMBILAN',
+      'SABAH', 'SARAWAK', 'WILAYAH PERSEKUTUAN KUALA LUMPUR', 'KUALA LUMPUR',
+      'PUTRAJAYA', 'LABUAN'
+    ];
+
+    let adminAccounts = [];
+    let adminChangeLogs = [];
+    let helpRequests = [];
+    let currentUser = null;
+
+    let srTeachers = [];
+    let smTeachers = [];
+    let excludedTeacherIds = new Set();
+    let archiveRecords = [];
+    let latestProposal = null;
+    let pendingPreRetirementTeacher = null;
+    let allowPreRetirementProceed = false;
+
+    // =========================================================================
+    // 2. UTILITI NOTIFIKASI, LOGO & TANDATANGAN
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        info: 'bg-forest-900 text-white border-forest-700'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto rounded-2xl border px-4 py-3 shadow-lg text-xs font-semibold flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+      div.innerHTML = `<span>${escapeHtml(message)}</span><button type="button" onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-bold">✕</button>`;
+      container.appendChild(div);
+      setTimeout(() => { if (div.parentElement) div.remove(); }, 5000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getLogoSrc() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.CUSTOM_LOGO);
+        if (saved) return saved;
+      } catch (e) {}
+      return GDRIVE_LOGO_URL;
+    }
+
+    function getSignatureSrc() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.CUSTOM_SIG);
+        if (saved) return saved;
+      } catch (e) {}
+      return GDRIVE_SIG_URL;
+    }
+
+    function applyLogos() {
+      const logoSrc = getLogoSrc();
+      const loginImg = document.getElementById('loginLogoImg');
+      const headerImg = document.getElementById('headerLogoImg');
+      if (loginImg) loginImg.src = logoSrc;
+      if (headerImg) headerImg.src = logoSrc;
+
+      const sigPreview = document.getElementById('modalSigPreview');
+      if (sigPreview) sigPreview.src = getSignatureSrc();
+    }
+
+    function handleLogoUpload(event) {
+      if (!currentUser || currentUser.role !== 'MAIN') return;
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.CUSTOM_LOGO, e.target.result);
+        } catch (err) {}
+        applyLogos();
+        showToast('Logo rasmi berjaya dikemas kini.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleSignatureUpload(event) {
+      if (!currentUser || currentUser.role !== 'MAIN') return;
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.CUSTOM_SIG, e.target.result);
+        } catch (err) {}
+        applyLogos();
+        showToast('Imej tandatangan pembina sistem berjaya dikemas kini.', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // =========================================================================
+    // 3. PENGURUSAN AKAUN PENTADBIR (ADMIN UTAMA & ADMIN LANTIKAN)
+    // =========================================================================
+    function loadAdminStorage() {
+      const defaultAccounts = [
+        { id: 'admin_utama', password: 'PPDBentong2026', name: 'Admin Utama (Sektor Pengurusan Sekolah)', role: 'MAIN', active: true, updatedAt: 'Tetapan Awal' },
+        { id: 'admin_sps1', password: 'BentongSPS1', name: 'Pegawai Lantikan SPS 1', role: 'DELEGATED', active: true, updatedAt: 'Tetapan Awal' },
+        { id: 'admin_sps2', password: 'BentongSPS2', name: 'Pegawai Lantikan SPS 2', role: 'DELEGATED', active: true, updatedAt: 'Tetapan Awal' }
+      ];
+      try {
+        const rawAcc = localStorage.getItem(STORAGE_KEYS.ACCOUNTS);
+        adminAccounts = rawAcc ? JSON.parse(rawAcc) : defaultAccounts;
+        if (!Array.isArray(adminAccounts) || adminAccounts.length === 0) adminAccounts = defaultAccounts;
+      } catch (e) {
+        adminAccounts = defaultAccounts;
+      }
+
+      try {
+        adminChangeLogs = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || '[]');
+      } catch (e) {
+        adminChangeLogs = [];
+      }
+
+      try {
+        helpRequests = JSON.parse(localStorage.getItem(STORAGE_KEYS.HELP_REQUESTS) || '[]');
+      } catch (e) {
+        helpRequests = [];
+      }
+    }
+
+    function saveAdminStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(adminAccounts));
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(adminChangeLogs));
+        localStorage.setItem(STORAGE_KEYS.HELP_REQUESTS, JSON.stringify(helpRequests));
+      } catch (e) {}
+    }
+
+    function recordAdminLog(actor, action, detail) {
+      const now = new Date().toLocaleString('ms-MY');
+      adminChangeLogs.unshift({ time: now, actor, action, detail });
+      if (adminChangeLogs.length > 60) adminChangeLogs.pop();
+      saveAdminStorage();
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const userId = document.getElementById('loginUserId').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+
+      const found = adminAccounts.find(acc => acc.id === userId && acc.password === password);
+      if (!found) {
+        showToast('ID Pengguna atau Kata Laluan tidak sah.', 'error');
+        return;
+      }
+      if (!found.active) {
+        showToast('Akaun pentadbir ini telah dinyahaktifkan oleh Admin Utama.', 'error');
+        return;
+      }
+
+      currentUser = found;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+
+      const isMain = currentUser.role === 'MAIN';
+      document.getElementById('activeRoleBadge').textContent = isMain ? 'Admin Utama (Kuasa Penuh)' : 'Admin Lantikan (Operasi)';
+      document.getElementById('loggedUserInfo').textContent = `Pegawai Bertugas: ${currentUser.name} (${currentUser.id})`;
+
+      // Kawalan pengasingan hak akses antara Admin Utama vs Admin Lantikan
+      const logoBtnWrap = document.getElementById('btnChangeLogoWrap');
+      const tabAdminBtn = document.getElementById('tabBtn-admin');
+      const tabAdminPanel = document.getElementById('tabPanel-admin');
+      const btnManualHeader = document.getElementById('btnManualHeader');
+
+      if (isMain) {
+        logoBtnWrap.classList.remove('hidden');
+        tabAdminBtn.classList.remove('hidden');
+        btnManualHeader.textContent = 'Manual Pengguna (Word/PDF)';
+        renderAdminControlPanel();
+      } else {
+        logoBtnWrap.classList.add('hidden');
+        tabAdminBtn.classList.add('hidden');
+        tabAdminPanel.classList.add('hidden');
+        tabAdminPanel.innerHTML = ''; // Kosongkan DOM sepenuhnya daripada Admin Lantikan
+        btnManualHeader.textContent = 'Manual Pengguna (PDF)';
+      }
+
+      switchTab('upload');
+      showToast(`Selamat datang, ${currentUser.name}.`, 'success');
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginPassword').value = '';
+      const tabAdminPanel = document.getElementById('tabPanel-admin');
+      if (tabAdminPanel) tabAdminPanel.innerHTML = '';
+      showToast('Anda telah log keluar daripada sistem.', 'info');
+    }
+
+    function openChangeCredsModal() {
+      if (!currentUser) return;
+      document.getElementById('editOwnUserId').value = currentUser.id;
+      document.getElementById('editOwnPassword').value = currentUser.password;
+      document.getElementById('changeCredsModal').classList.remove('hidden');
+    }
+
+    function closeChangeCredsModal() {
+      document.getElementById('changeCredsModal').classList.add('hidden');
+    }
+
+    function saveOwnCredentials(event) {
+      event.preventDefault();
+      if (!currentUser) return;
+      const newId = document.getElementById('editOwnUserId').value.trim();
+      const newPwd = document.getElementById('editOwnPassword').value.trim();
+      if (!newId || !newPwd) return;
+
+      const duplicate = adminAccounts.find(a => a.id === newId && a.id !== currentUser.id);
+      if (duplicate) {
+        showToast('ID Pengguna tersebut sudah digunakan oleh pentadbir lain.', 'error');
+        return;
+      }
+
+      const oldId = currentUser.id;
+      const oldPwd = currentUser.password;
+      currentUser.id = newId;
+      currentUser.password = newPwd;
+      currentUser.updatedAt = new Date().toLocaleString('ms-MY');
+
+      recordAdminLog(
+        currentUser.name,
+        'Tukar ID / Kata Laluan Sendiri',
+        `ID: ${oldId} → ${newId} | Kata Laluan dikemas kini`
+      );
+      saveAdminStorage();
+
+      document.getElementById('loggedUserInfo').textContent = `Pegawai Bertugas: ${currentUser.name} (${currentUser.id})`;
+      if (currentUser.role === 'MAIN') renderAdminControlPanel();
+      closeChangeCredsModal();
+      showToast('ID Pengguna dan Kata Laluan anda berjaya dikemas kini secara kekal.', 'success');
+    }
+
+    // Bantuan Lupa ID / Kata Laluan dari Skrin Log Masuk
+    function openHelpRequestModal() {
+      document.getElementById('helpRequestModal').classList.remove('hidden');
+    }
+
+    function closeHelpRequestModal() {
+      document.getElementById('helpRequestModal').classList.add('hidden');
+    }
+
+    function submitHelpRequest(event) {
+      event.preventDefault();
+      const name = document.getElementById('helpOfficerName').value.trim();
+      const issue = document.getElementById('helpIssueType').value;
+      const notes = document.getElementById('helpNotes').value.trim() || '-';
+      const time = new Date().toLocaleString('ms-MY');
+
+      helpRequests.unshift({ time, name, issue, notes, resolved: false });
+      saveAdminStorage();
+
+      const slipText = `PERMOHONAN BANTUAN AKSES PENTADBIR\nSistem Pertukaran & Penempatan Guru Daerah Bentong\n----------------------------------------\nNama Pegawai: ${name}\nMasalah Akses: ${issue}\nCatatan / ID Terakhir: ${notes}\nMasa Permohonan: ${time}\n\nMohon bantuan Admin Utama untuk semakan / reset ID & Kata Laluan sementara.`;
+
+      closeHelpRequestModal();
+      openCredentialSlipModal(slipText);
+      showToast('Permohonan bantuan direkodkan dan sedia disalin kepada Admin Utama.', 'success');
+    }
+
+    // Slip Maklumat Akses (Anti-Sandbox)
+    function openCredentialSlipModal(text) {
+      const modal = document.getElementById('credentialSlipModal');
+      const textarea = document.getElementById('credentialSlipTextarea');
+      const waLink = document.getElementById('whatsappSlipLink');
+      textarea.value = text;
+      waLink.href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        textarea.focus();
+        textarea.select();
+        try { document.execCommand('copy'); } catch (e) {}
+      }, 80);
+    }
+
+    function closeCredentialSlipModal() {
+      document.getElementById('credentialSlipModal').classList.add('hidden');
+    }
+
+    function copyFromSlipTextarea() {
+      const textarea = document.getElementById('credentialSlipTextarea');
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Teks slip berjaya disalin ke papan keratan.', 'success');
+      } catch (e) {
+        showToast('Sila tekan Ctrl+C untuk menyalin teks yang telah dipilih.', 'info');
+      }
+    }
+
+    // Panel Kawalan Peranan Admin (Dijana Dinamik Untuk Admin Utama Sahaja)
+    function renderAdminControlPanel() {
+      const panel = document.getElementById('tabPanel-admin');
+      if (!panel) return;
+      if (!currentUser || currentUser.role !== 'MAIN') {
+        panel.innerHTML = '';
+        return;
+      }
+
+      const mainAcc = adminAccounts.find(a => a.role === 'MAIN') || adminAccounts[0];
+      const delegatedAccs = adminAccounts.filter(a => a.role !== 'MAIN');
+
+      const pendingHelpsHtml = helpRequests.length === 0
+        ? `<p class="text-xs text-slate-500">Tiada permohonan bantuan reset ID/Kata Laluan baharu.</p>`
+        : helpRequests.map((req, idx) => `
+            <div class="p-3 rounded-xl border ${req.resolved ? 'bg-slate-50 border-slate-200' : 'bg-amber-50 border-amber-300'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="text-xs">
+                <span class="font-extrabold text-slate-900">${escapeHtml(req.name)}</span>
+                <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">${escapeHtml(req.issue)}</span>
+                <div class="text-[11px] text-slate-600 mt-0.5">Catatan: ${escapeHtml(req.notes)} • <span class="text-slate-400">${escapeHtml(req.time)}</span></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${req.resolved
+                  ? `<span class="text-[11px] font-bold text-emerald-700">✓ Selesai</span>`
+                  : `<button type="button" onclick="markHelpResolved(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-bold">Tandakan Selesai</button>`}
+              </div>
+            </div>
+          `).join('');
+
+      const rowsHtml = delegatedAccs.map((acc) => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5 border-b font-semibold text-slate-900">${escapeHtml(acc.name)}</td>
+          <td class="p-2.5 border-b font-mono text-forest-900 font-bold">${escapeHtml(acc.id)}</td>
+          <td class="p-2.5 border-b font-mono text-slate-800">${escapeHtml(acc.password)}</td>
+          <td class="p-2.5 border-b">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${acc.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${acc.active ? 'Aktif' : 'Disekat'}
+            </span>
+          </td>
+          <td class="p-2.5 border-b text-[11px] text-slate-500">${escapeHtml(acc.updatedAt || '-')}</td>
+          <td class="p-2.5 border-b">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="copyAdminSlip('${escapeHtml(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-forest-800 text-white text-[11px] font-bold">Salin ID &amp; Kata Laluan</button>
+              <button type="button" onclick="resetDelegatedTempCreds('${escapeHtml(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold">Reset ID &amp; Pwd Sementara</button>
+              <button type="button" onclick="toggleDelegatedStatus('${escapeHtml(acc.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] font-bold">${acc.active ? 'Sekat' : 'Aktifkan'}</button>
+              <button type="button" onclick="deleteDelegatedAdmin('${escapeHtml(acc.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">Padam</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900">CADANGAN RANTAIAN ${latestProposal.chainMode} SEKOLAH (${latestProposal.level})</span>
+            <h3 class="text-base font-extrabold text-forest-900 mt-1">Hasil Simulasi Cadangan Pertukaran Guru</h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="saveProposalToArchive()" class="px-3.5 py-2 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold">
+              Simpan ke Arkib Rasmi
+            </button>
+            <button type="button" onclick="exportProposalWord()" class="px-3.5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold">
+              Eksport MS Word (.doc)
+            </button>
+            <button type="button" onclick="exportProposalPDF()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">
+              Muat Turun PDF (.pdf)
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-forest-100 text-forest-900 font-bold">
+              <tr>
+                <th class="p-3 border-b">Bil</th>
+                <th class="p-3 border-b">Maklumat Guru</th>
+                <th class="p-3 border-b">Sekolah Asal</th>
+                <th class="p-3 border-b">Cadangan Penempatan Baharu</th>
+                <th class="p-3 border-b">Tindakan Penolakan Admin</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-forest-50 border border-forest-200 text-xs text-forest-950">
+          <div class="font-extrabold mb-1">Justifikasi Cadangan Pentadbiran:</div>
+          <p class="leading-relaxed">${escapeHtml(latestProposal.justification)}</p>
+        </div>
+      `;
+    }
+
+    function rejectCandidateAndRecompute(movementIdx) {
+      if (!latestProposal || !latestProposal.movements[movementIdx]) return;
+      const item = latestProposal.movements[movementIdx];
+      const reasonInput = document.getElementById(`rejectReason_${movementIdx}`);
+      const reason = (reasonInput && reasonInput.value.trim()) || 'Pertimbangan pentadbiran PPD Bentong';
+
+      excludedTeacherIds.add(item.teacher.uid);
+      renderExcludedBadges();
+
+      archiveRecords.unshift({
+        type: 'PENOLAKAN CALON',
+        time: new Date().toLocaleString('ms-MY'),
+        title: `Penolakan: ${item.teacher.name} (${item.fromSchool})`,
+        detail: `Sebab Penolakan: ${reason}`,
+        movements: [item]
+      });
+      document.getElementById('archiveCountBadge').textContent = archiveRecords.length;
+
+      showToast(`${item.teacher.name} dikecualikan. Mencari calon pengganti...`, 'info');
+      executeChainCalculation();
+    }
+
+    function renderExcludedBadges() {
+      const box = document.getElementById('excludedTeachersBox');
+      const badges = document.getElementById('excludedListBadges');
+      const countEl = document.getElementById('excludedCount');
+      const all = [...srTeachers, ...smTeachers];
+      const list = all.filter(t => excludedTeacherIds.has(t.uid));
+
+      countEl.textContent = list.length;
+      if (list.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      badges.innerHTML = list.map(t => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-rose-300 text-[11px] font-semibold text-rose-900">
+          ${escapeHtml(t.name)}
+          <button type="button" onclick="removeSingleExclusion('${escapeHtml(t.uid)}')" class="font-bold text-rose-700 hover:text-rose-950">✕</button>
+        </span>
+      `).join('');
+    }
+
+    function removeSingleExclusion(uid) {
+      excludedTeacherIds.delete(uid);
+      renderExcludedBadges();
+    }
+
+    function clearExcludedTeachers() {
+      excludedTeacherIds.clear();
+      renderExcludedBadges();
+      showToast('Semua pengecualian guru telah ditetapkan semula.', 'info');
+    }
+
+    // =========================================================================
+    // 6. ARKIB REKOD & EKSPORT DOKUMEN RASMI (WORD / PDF / EXCEL)
+    // =========================================================================
+    function saveProposalToArchive() {
+      if (!latestProposal) return;
+      archiveRecords.unshift({
+        type: 'CADANGAN DITERIMA',
+        time: new Date().toLocaleString('ms-MY'),
+        title: `Cadangan Rantaian ${latestProposal.chainMode} Sekolah (${latestProposal.level})`,
+        detail: latestProposal.justification,
+        movements: latestProposal.movements
+      });
+      document.getElementById('archiveCountBadge').textContent = archiveRecords.length;
+      showToast('Cadangan berjaya direkodkan ke dalam Arkib Rekod Output.', 'success');
+    }
+
+    function renderArchiveList() {
+      const container = document.getElementById('archiveListContainer');
+      if (archiveRecords.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-2xl">Belum ada rekod cadangan disimpan dalam arkib sesi ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = archiveRecords.map((rec, idx) => `
+        <div class="p-4 rounded-2xl border ${rec.type === 'CADANGAN DITERIMA' ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/40'}">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${rec.type === 'CADANGAN DITERIMA' ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}">${rec.type}</span>
+            <span class="text-[11px] text-slate-500">${escapeHtml(rec.time)}</span>
+          </div>
+          <div class="text-sm font-extrabold text-slate-900">${idx + 1}. ${escapeHtml(rec.title)}</div>
+          <p class="text-xs text-slate-700 mt-1">${escapeHtml(rec.detail)}</p>
+          <ul class="mt-2 space-y-1 text-xs text-slate-800 list-disc pl-5">
+            ${rec.movements.map(m => `<li><strong>${escapeHtml(m.teacher.name)}</strong> (${escapeHtml(m.teacher.nokp)}): ${escapeHtml(m.fromSchool)} ➔ <strong>${escapeHtml(m.toSchool)}</strong></li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    function buildProposalDocumentHtml() {
+      if (!latestProposal) return '';
+      const rows = latestProposal.movements.map((m, i) => `
+        <tr style="page-break-inside: avoid;">
+          <td style="border:1px solid #475569; padding:8px; text-align:center;">${i + 1}</td>
+          <td style="border:1px solid #475569; padding:8px;">
+            <strong>${escapeHtml(m.teacher.name)}</strong><br/>
+            No. KP: ${escapeHtml(m.teacher.nokp)}<br/>
+            Opsyen: ${escapeHtml(m.teacher.opsyen1)}
+          </td>
+          <td style="border:1px solid #475569; padding:8px;">${escapeHtml(m.fromSchool)}<br/>(Zon ${escapeHtml(m.fromZone)})</td>
+          <td style="border:1px solid #475569; padding:8px;"><strong>${escapeHtml(m.toSchool)}</strong><br/>(Zon ${escapeHtml(m.toZone)})</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div style="font-family: Arial, sans-serif; color:#111827; font-size:11pt; line-height:1.5;">
+          <div style="text-align:center; border-bottom:2px solid #233426; padding-bottom:10px; margin-bottom:14px;">
+            <div style="color:#991b1b; font-weight:bold; font-size:10pt;">SULIT • KEGUNAAN DALAMAN PEJABAT PENDIDIKAN DAERAH BENTONG</div>
+            <div style="font-size:14pt; font-weight:bold; color:#233426; margin-top:4px;">PEJABAT PENDIDIKAN DAERAH BENTONG</div>
+            <div style="font-size:11pt;">Sektor Pengurusan Sekolah • Kementerian Pendidikan Malaysia</div>
+            <div style="font-size:12pt; font-weight:bold; margin-top:8px;">CADANGAN PERTUKARAN DAN PENEMPATAN GURU (${latestProposal.level})</div>
+            <div style="font-size:9.5pt; color:#475569;">Tarikh Dijana: ${escapeHtml(latestProposal.createdAt)}</div>
+          </div>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:14px; font-size:10pt;">
+            <thead>
+              <tr style="background-color:#e4ebe4;">
+                <th style="border:1px solid #475569; padding:8px; width:6%;">Bil</th>
+                <th style="border:1px solid #475569; padding:8px; width:34%;">Nama &amp; Butiran Guru</th>
+                <th style="border:1px solid #475569; padding:8px; width:30%;">Sekolah Asal</th>
+                <th style="border:1px solid #475569; padding:8px; width:30%;">Cadangan Penempatan Baharu</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div style="background:#f4f7f4; border-left:4px solid #233426; padding:10px; font-size:10pt; page-break-inside: avoid;">
+            <strong>Justifikasi Pentadbiran:</strong><br/>
+            ${escapeHtml(latestProposal.justification)}
+          </div>
+        </div>
+      `;
+    }
+
+    function exportProposalWord() {
+      if (!latestProposal) return;
+      const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body>${buildProposalDocumentHtml()}</body></html>`;
+      const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Cadangan_Pertukaran_Guru_${latestProposal.level}_PPD_Bentong.doc`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportProposalPDF() {
+      if (!latestProposal) return;
+      if (typeof html2pdf === 'undefined') {
+        window.print();
+        return;
+      }
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = buildProposalDocumentHtml();
+      html2pdf().set({
+        margin: [15, 15, 15, 15],
+        filename: `Cadangan_Pertukaran_Guru_${latestProposal.level}_PPD_Bentong.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      }).from(wrapper).save();
+    }
+
+    function exportArchiveExcel() {
+      if (archiveRecords.length === 0) {
+        showToast('Tiada rekod arkib untuk dieksport.', 'warning');
+        return;
+      }
+      const rows = [];
+      archiveRecords.forEach((rec, i) => {
+        rec.movements.forEach(m => {
+          rows.push({
+            Bil: i + 1,
+            Status: rec.type,
+            Masa: rec.time,
+            Nama_Guru: m.teacher.name,
+            No_KP: m.teacher.nokp,
+            Opsyen: m.teacher.opsyen1,
+            Sekolah_Asal: m.fromSchool,
+            Cadangan_Sekolah: m.toSchool,
+            Catatan_Justifikasi: rec.detail
+          });
+        });
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Arkib_Pertukaran');
+      XLSX.writeFile(wb, 'Arkib_Pertukaran_Guru_PPD_Bentong.xlsx');
+    }
+
+    // =========================================================================
+    // 7. DIREKTORI SEKOLAH & ANALISIS KEDUDUKAN GURU
+    // =========================================================================
+    function renderDirectoryTable() {
+      const zoneFilter = document.getElementById('dirZoneFilter').value;
+      const query = document.getElementById('dirSearchInput').value.trim().toUpperCase();
+
+      let list = BENTONG_SCHOOLS.filter(s => !EXCLUDED_SCHOOL_CODES.has(s.code));
+      if (zoneFilter !== 'ALL') list = list.filter(s => s.zone === zoneFilter);
+      if (query) list = list.filter(s => s.code.includes(query) || s.name.includes(query) || s.stream.includes(query));
+
+      const tbody = document.getElementById('directoryTableBody');
+      tbody.innerHTML = list.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5 border-b font-mono font-bold text-forest-900">${escapeHtml(s.code)}</td>
+          <td class="p-2.5 border-b font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+          <td class="p-2.5 border-b">${s.level === 'SR' ? 'Sekolah Rendah' : 'Sekolah Menengah'}</td>
+          <td class="p-2.5 border-b font-bold text-slate-700">${escapeHtml(s.stream)}</td>
+          <td class="p-2.5 border-b"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest-100 text-forest-900">${escapeHtml(s.zone)}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function getFilteredAnalysisTeachers() {
+      const level = document.getElementById('anaLevelFilter').value;
+      const zone = document.getElementById('anaZoneFilter').value;
+      const kw = document.getElementById('anaKeywordInput').value.trim().toUpperCase();
+
+      let list = [];
+      if (level === 'ALL' || level === 'SR') list = list.concat(srTeachers);
+      if (level === 'ALL' || level === 'SM') list = list.concat(smTeachers);
+      if (zone !== 'ALL') list = list.filter(t => t.zone === zone);
+      if (kw) {
+        list = list.filter(t =>
+          t.schoolName.includes(kw) ||
+          t.schoolCode.includes(kw) ||
+          t.opsyen1.includes(kw) ||
+          t.opsyen2.includes(kw) ||
+          t.negeriAsal.includes(kw) ||
+          t.daerahAlamat.includes(kw)
+        );
+      }
+      return list;
+    }
+
+    function countByField(list, fieldFn) {
+      const map = {};
+      list.forEach(item => {
+        const key = fieldFn(item) || 'TIDAK DINYATAKAN';
+        map[key] = (map[key] || 0) + 1;
+      });
+      return Object.entries(map).sort((a, b) => b[1] - a[1]);
+    }
+
+    function renderAnalysisDashboard() {
+      const list = getFilteredAnalysisTeachers();
+      const total = list.length;
+      const male = list.filter(t => t.gender === 'Lelaki').length;
+      const female = list.filter(t => t.gender === 'Perempuan').length;
+      const preRetire = list.filter(t => t.isPreRetire).length;
+
+      document.getElementById('anaTotalTeachers').textContent = total;
+      document.getElementById('anaMaleCount').textContent = male;
+      document.getElementById('anaFemaleCount').textContent = female;
+      document.getElementById('anaPreRetireCount').textContent = preRetire;
+
+      const dimensions = [
+        { title: 'Pecahan Mengikut Jantina', entries: countByField(list, t => t.gender), color: 'bg-sky-600' },
+        { title: 'Opsyen 1 (Dominan)', entries: countByField(list, t => t.opsyen1).slice(0, 8), color: 'bg-emerald-700' },
+        { title: 'Opsyen 2', entries: countByField(list, t => t.opsyen2).slice(0, 8), color: 'bg-teal-700' },
+        { title: 'Negeri Asal Guru', entries: countByField(list, t => t.negeriAsal).slice(0, 8), color: 'bg-indigo-700' },
+        { title: 'Daerah (Berdasarkan Alamat)', entries: countByField(list, t => t.daerahAlamat).slice(0, 8), color: 'bg-amber-700' },
+        { title: 'Zon Sekolah Bentong', entries: countByField(list, t => t.zone), color: 'bg-forest-800' }
+      ];
+
+      const grid = document.getElementById('anaBreakdownGrid');
+      grid.innerHTML = dimensions.map(dim => {
+        const itemsHtml = dim.entries.length === 0
+          ? `<p class="text-[11px] text-slate-400">Tiada data.</p>`
+          : dim.entries.map(([label, count]) => {
+              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+              return `
+                <div>
+                  <div class="flex justify-between text-[11px] font-semibold text-slate-800 mb-0.5">
+                    <span class="truncate pr-2">${escapeHtml(label)}</span>
+                    <span class="shrink-0 font-bold">${count} (${pct}%)</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full ${dim.color} rounded-full" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5">
+            <h4 class="text-xs font-extrabold text-forest-900 border-b border-slate-100 pb-2">${escapeHtml(dim.title)}</h4>
+            <div class="space-y-2">${itemsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Jadual Mengikut Sekolah
+      const schoolStats = {};
+      list.forEach(t => {
+        if (!schoolStats[t.schoolCode]) {
+          schoolStats[t.schoolCode] = { code: t.schoolCode, name: t.schoolName, zone: t.zone, male: 0, female: 0, total: 0 };
+        }
+        schoolStats[t.schoolCode].total += 1;
+        if (t.gender === 'Lelaki') schoolStats[t.schoolCode].male += 1;
+        if (t.gender === 'Perempuan') schoolStats[t.schoolCode].female += 1;
+      });
+
+      const schoolRows = Object.values(schoolStats).sort((a, b) => a.name.localeCompare(b.name));
+      const tbody = document.getElementById('anaSchoolTableBody');
+      tbody.innerHTML = schoolRows.length === 0
+        ? `<tr><td colspan="6" class="p-6 text-center text-slate-500">Tiada data guru dimuat naik untuk analisis.</td></tr>`
+        : schoolRows.map(s => `
+            <tr class="hover:bg-slate-50">
+              <td class="p-2.5 border-b font-mono font-bold text-forest-900">${escapeHtml(s.code)}</td>
+              <td class="p-2.5 border-b font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+              <td class="p-2.5 border-b text-[11px] font-bold text-slate-700">${escapeHtml(s.zone)}</td>
+              <td class="p-2.5 border-b text-center font-semibold text-sky-900">${s.male}</td>
+              <td class="p-2.5 border-b text-center font-semibold text-rose-900">${s.female}</td>
+              <td class="p-2.5 border-b text-center font-extrabold text-forest-950">${s.total}</td>
+            </tr>
+          `).join('');
+    }
+
+    function exportAnalysisExcel() {
+      const list = getFilteredAnalysisTeachers();
+      if (list.length === 0) {
+        showToast('Tiada data analisis untuk dieksport.', 'warning');
+        return;
+      }
+      const rows = list.map((t, i) => ({
+        Bil: i + 1,
+        Peringkat: t.level,
+        Kod_Sekolah: t.schoolCode,
+        Nama_Sekolah: t.schoolName,
+        Zon: t.zone,
+        Nama_Guru: t.name,
+        No_KP: t.nokp,
+        Jantina: t.gender,
+        Umur: t.age || '-',
+        Bakal_Bersara_1_Tahun: t.isPreRetire ? 'YA' : 'TIDAK',
+        Opsyen_1: t.opsyen1,
+        Opsyen_2: t.opsyen2,
+        Negeri_Asal: t.negeriAsal,
+        Daerah_Alamat: t.daerahAlamat,
+        Tempoh_Khidmat_Semasa: t.yearsAtSchool
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Analisis_Guru_Bentong');
+      XLSX.writeFile(wb, 'Analisis_Kedudukan_Guru_PPD_Bentong.xlsx');
+    }
+
+    // =========================================================================
+    // 8. MODAL MANUAL PENGGUNA RASMI (WORD & PDF BERSTRUKTUR A4)
+    // =========================================================================
+    function openManualModal() {
+      const isMain = currentUser && currentUser.role === 'MAIN';
+      const sigBox = document.getElementById('signatureUploadAdminOnlyBox');
+      const wordBtn = document.getElementById('btnExportManualWord');
+      const titleEl = document.getElementById('manualModalTitle');
+
+      if (isMain) {
+        sigBox.classList.remove('hidden');
+        wordBtn.classList.remove('hidden');
+        titleEl.textContent = 'Manual Pengguna Rasmi Sistem (MS Word & PDF)';
+      } else {
+        sigBox.classList.add('hidden');
+        wordBtn.classList.add('hidden');
+        titleEl.textContent = 'Manual Pengguna Rasmi Sistem (PDF)';
+      }
+
+      applyLogos();
+      document.getElementById('manualModal').classList.remove('hidden');
+    }
+
+    function closeManualModal() {
+      document.getElementById('manualModal').classList.add('hidden');
+    }
+
+    function buildManualFullHtml() {
+      const sigSrc = getSignatureSrc();
+      return `
+        <div style="font-family: Arial, sans-serif; color:#1e293b; font-size:10.5pt; line-height:1.55;">
+          <div style="text-align:center; border-bottom:2px solid #233426; padding-bottom:12px; margin-bottom:16px; page-break-inside: avoid;">
+            <div style="color:#991b1b; font-weight:bold; font-size:9.5pt;">DOKUMEN PANDUAN RASMI • UJIAN LARI (TEST RUN)</div>
+            <div style="font-size:14pt; font-weight:bold; color:#233426; margin-top:4px;">PEJABAT PENDIDIKAN DAERAH BENTONG</div>
+            <div style="font-size:10.5pt; color:#475569;">Sektor Pengurusan Sekolah • Kementerian Pendidikan Malaysia</div>
+            <div style="font-size:15pt; font-weight:bold; color:#0f172a; margin-top:8px;">MANUAL PENGGUNA RASMI</div>
+            <div style="font-size:10.5pt; font-style:italic; color:#334155;">Sistem Pertukaran dan Penempatan Guru Daerah Bentong</div>
+          </div>
+
+          <div style="background:#f4f7f4; border-left:4px solid #233426; padding:6px 10px; font-weight:bold; font-size:11.5pt; color:#233426; margin-top:14px; margin-bottom:8px; page-break-after: avoid;">
+            1. TUJUAN DAN FALSAFAH PEMBINAAN SISTEM
+          </div>
+          <p style="margin-bottom:8px; page-break-inside: avoid;">
+            <strong>Tujuan Utama:</strong> Sistem ini dibangunkan khusus bagi membantu pengurusan Pejabat Pendidikan Daerah (PPD) Bentong melaksanakan simulasi, analisis kedudukan guru, serta penjanaan cadangan pertukaran dan penempatan guru (Sekolah Rendah dan Sekolah Menengah) secara berstruktur, telus, berasaskan data e-Operasi terkini, dan berjustifikasi rasmi.
+          </p>
+          <ul style="padding-left:20px; margin-bottom:12px;">
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Keputusan Berasaskan Data Tepat (Evidence-Based):</strong> Memadankan opsyen dominan, aliran sekolah (SK, SJKC, SJKT, SMK), zon geografi Bentong, serta tempoh perkhidmatan secara sistematik.</li>
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Keseimbangan Keperluan &amp; Kebajikan Guru:</strong> Memastikan tiada kekosongan jawatan ditinggalkan melalui konsep rantaian pertukaran pusingan, di samping melindungi guru yang berada dalam tempoh <strong>1 tahun sebelum bersara</strong> (umur 54, 55, 57, dan 59 tahun).</li>
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Kuasa Keputusan Di Tangan Pentadbir (Human-in-the-Loop):</strong> Sistem bertindak sebagai pembantu analisis pintar; kuasa mutlak menerima atau menolak calon kekal di tangan pentadbir.</li>
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Kerahsiaan Data Maklumat (Zero-Server RAM):</strong> Semua fail Excel e-Operasi diproses terus di dalam memori sementara pelayar (RAM) sahaja dan tidak disimpan di mana-mana pelayan awam.</li>
+          </ul>
+
+          <div style="background:#f4f7f4; border-left:4px solid #233426; padding:6px 10px; font-weight:bold; font-size:11.5pt; color:#233426; margin-top:14px; margin-bottom:8px; page-break-after: avoid;">
+            2. STRUKTUR PERANAN &amp; HAK AKSES PENTADBIR
+          </div>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:14px; font-size:10pt;">
+            <thead>
+              <tr style="background:#e4ebe4;">
+                <th style="border:1px solid #64748b; padding:8px; width:28%; text-align:left;">Peranan</th>
+                <th style="border:1px solid #64748b; padding:8px; text-align:left;">Bidang Kuasa &amp; Hak Akses</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="page-break-inside: avoid;">
+                <td style="border:1px solid #64748b; padding:8px;"><strong>Admin Utama</strong></td>
+                <td style="border:1px solid #64748b; padding:8px;">Akses penuh semua 6 modul (Tab 1–6), berkuasa melantik Admin Lantikan, memantau pertukaran ID/Kata Laluan, menetapkan reset akses sementara, serta menukar logo rasmi.</td>
+              </tr>
+              <tr style="page-break-inside: avoid;">
+                <td style="border:1px solid #64748b; padding:8px;"><strong>Admin Lantikan</strong></td>
+                <td style="border:1px solid #64748b; padding:8px;">Akses operasi kepada Tab 1 hingga Tab 5 (Muat Naik Data, Kalkulator Pergerakan, Arkib Output, Direktori Zon, Analisis Kedudukan Guru) serta boleh menukar ID &amp; Kata Laluan sendiri.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="background:#f4f7f4; border-left:4px solid #233426; padding:6px 10px; font-weight:bold; font-size:11.5pt; color:#233426; margin-top:14px; margin-bottom:8px; page-break-after: avoid;">
+            3. PANDUAN RINGKAS MODUL SISTEM
+          </div>
+          <ul style="padding-left:20px; margin-bottom:14px;">
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Tab 1 (Muat Naik Data Terkini SR &amp; SM):</strong> Muat naik fail eksport e-Operasi (.xlsx/.xls/.csv) dengan penapisan automatik sekolah khas serta pengiraan umur &amp; tempoh khidmat.</li>
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Tab 2 (Kalkulator &amp; Penilaian Pergerakan):</strong> Penjanaan rantaian pertukaran 2 atau 3 sekolah, amaran automatik guru 1 tahun sebelum persaraan (54, 55, 57, 59 tahun), dan fungsi penolakan berserta penggantian calon.</li>
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Tab 3 (Arkib Rekod Output):</strong> Menyimpan rekod cadangan/penolakan sesi dan mengeksport laporan Word, PDF, atau Excel.</li>
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Tab 4 (Direktori Zon Sekolah Bentong):</strong> Rujukan rasmi kod sekolah, aliran, dan zon geografi daerah.</li>
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Tab 5 (Analisis Kedudukan Guru):</strong> Analisis visual mengikut Jantina, Opsyen 1 &amp; 2, Negeri Asal, Daerah Alamat, Zon, dan jadual setiap sekolah.</li>
+            <li style="margin-bottom:6px; page-break-inside: avoid;"><strong>Tab 6 (Kawalan Peranan Admin — Admin Utama Sahaja):</strong> Pelantikan admin baharu, log pemantauan akses, dan bantuan reset ID/Kata Laluan.</li>
+          </ul>
+
+          <div style="border:1.5px solid #233426; background:#f8faf8; padding:14px 18px; border-radius:6px; margin-top:18px; page-break-inside: avoid;">
+            <p style="margin:0 0 8px 0;">Sistem ini telah dirancang, direka bentuk, dan diaturcara sepenuhnya oleh:</p>
+            <img src="${sigSrc}" crossorigin="anonymous" onerror="this.onerror=null; this.src=window.DEFAULT_BUILDER_SIGNATURE_SVG;" alt="Tandatangan Pembina" style="max-height:75px; max-width:220px; display:block; margin-bottom:6px;" />
+            <div style="border-top:1px solid #334155; width:240px; padding-top:5px; font-weight:bold; color:#0f172a;">
+              MOHAMAD RAZI BIN ZULKIFLI
+            </div>
+            <div style="font-size:10pt; color:#334155; margin-top:2px;">
+              Penolong Pegawai Pendidikan Daerah (Pendidikan Islam)<br/>
+              Pejabat Pendidikan Daerah Bentong • No. Telefon: <strong>019-9317825</strong>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportManualWord() {
+      if (!currentUser || currentUser.role !== 'MAIN') return;
+      const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'></head><body>${buildManualFullHtml()}</body></html>`;
+      const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Manual_Pengguna_Sistem_Pertukaran_Guru_PPD_Bentong.doc';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function printManualPDF() {
+      if (typeof html2pdf === 'undefined') {
+        window.print();
+        return;
+      }
+      const btn = document.getElementById('btnExportManualPdf');
+      if (btn) {
+        btn.textContent = 'Sedang Menjana PDF...';
+        btn.disabled = true;
+      }
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = buildManualFullHtml();
+
+      html2pdf().set({
+        margin: [15, 15, 15, 15],
+        filename: 'Manual_Pengguna_Sistem_Pertukaran_Guru_PPD_Bentong.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      }).from(wrapper).save().then(() => {
+        if (btn) {
+          btn.textContent = 'Muat Turun Fail PDF (.pdf)';
+          btn.disabled = false;
+        }
+      }).catch(() => {
+        if (btn) {
+          btn.textContent = 'Muat Turun Fail PDF (.pdf)';
+          btn.disabled = false;
+        }
+        window.print();
+      });
+    }
+
+    // =========================================================================
+    // 9. INISIALISASI AWAL APLIKASI
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAdminStorage();
+      applyLogos();
+      renderDirectoryTable();
+    });
+  </script>
+</body>
+</html>
