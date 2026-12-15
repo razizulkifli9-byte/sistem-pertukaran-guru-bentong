@@ -237,10 +237,10 @@
                 <p class="text-xs text-slate-600 mt-1">Merangkumi SK, SJKC, dan SJKT Daerah Bentong (mengecualikan sekolah khas CHA0002 secara automatik).</p>
               </div>
               <div class="mt-4">
-                <label class="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer transition">
+                <input type="file" id="fileInputSR" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event, 'SR')" class="hidden" />
+                <button type="button" onclick="document.getElementById('fileInputSR').click()" class="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer transition">
                   Pilih Fail Excel / CSV (SR)
-                  <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event, 'SR')" class="hidden" />
-                </label>
+                </button>
                 <p id="srFileStatus" class="text-[11px] text-slate-600 mt-2 font-medium">Tiada fail dimuat naik lagi.</p>
               </div>
             </div>
@@ -253,10 +253,10 @@
                 <p class="text-xs text-slate-600 mt-1">Merangkumi SMK, SMKA, SMJK, dan Kolej Vokasional Daerah Bentong (mengecualikan CRA0001 secara automatik).</p>
               </div>
               <div class="mt-4">
-                <label class="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer transition">
+                <input type="file" id="fileInputSM" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event, 'SM')" class="hidden" />
+                <button type="button" onclick="document.getElementById('fileInputSM').click()" class="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold cursor-pointer transition">
                   Pilih Fail Excel / CSV (SM)
-                  <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event, 'SM')" class="hidden" />
-                </label>
+                </button>
                 <p id="smFileStatus" class="text-[11px] text-slate-600 mt-2 font-medium">Tiada fail dimuat naik lagi.</p>
               </div>
             </div>
@@ -1431,20 +1431,69 @@
     }
 
     function handleExcelUpload(event, level) {
-      const file = event.target.files[0];
+      const inputEl = event.target;
+      const file = inputEl.files && inputEl.files[0];
       if (!file) return;
+
+      const statusEl = document.getElementById(level === 'SR' ? 'srFileStatus' : 'smFileStatus');
+      if (statusEl) statusEl.textContent = `Sedang memproses fail: ${file.name}...`;
 
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
+          if (typeof XLSX === 'undefined') {
+            showToast('Pustaka pembaca Excel masih dimuatkan. Sila cuba sebentar lagi.', 'warning');
+            inputEl.value = '';
+            return;
+          }
+
           const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+          let rawRows = [];
+
+          // Imbas semua lembaran (sheet) & cari baris pengepala (header) e-Operasi secara automatik
+          for (const sheetName of workbook.SheetNames) {
+            const sheet = workbook.Sheets[sheetName];
+            const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            if (!matrix || matrix.length === 0) continue;
+
+            let headerRowIdx = -1;
+            for (let r = 0; r < Math.min(matrix.length, 25); r++) {
+              const rowCells = (matrix[r] || []).map(c => String(c || '').trim().toUpperCase());
+              const hasNameCol = rowCells.some(c => c.includes('NAMA'));
+              const hasIdOrSchoolCol = rowCells.some(c => c.includes('KP') || c.includes('PENGENALAN') || c.includes('SEKOLAH') || c.includes('KOD') || c.includes('OPSYEN'));
+              if (hasNameCol && hasIdOrSchoolCol) {
+                headerRowIdx = r;
+                break;
+              }
+            }
+
+            if (headerRowIdx !== -1) {
+              const headers = matrix[headerRowIdx].map((h, cIdx) => {
+                const clean = String(h || '').trim();
+                return clean || `LAJUR_${cIdx + 1}`;
+              });
+              for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+                const rowVals = matrix[r] || [];
+                if (rowVals.every(v => String(v || '').trim() === '')) continue;
+                const obj = {};
+                headers.forEach((h, cIdx) => {
+                  obj[h] = rowVals[cIdx] !== undefined ? rowVals[cIdx] : '';
+                });
+                rawRows.push(obj);
+              }
+              if (rawRows.length > 0) break;
+            }
+          }
+
+          // Sandaran jika format pengepala berada terus di baris 1
+          if (rawRows.length === 0 && workbook.SheetNames.length > 0) {
+            rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
+          }
 
           const parsed = [];
           rawRows.forEach((row, idx) => {
-            const name = pickField(row, ['NAMA GURU', 'NAMA']);
-            if (!name) return;
+            const name = pickField(row, ['NAMA GURU', 'NAMA PENUH', 'NAMA']);
+            if (!name || name.toUpperCase() === 'NAMA' || name.toUpperCase() === 'NAMA GURU') return;
 
             let schoolCode = pickField(row, ['KOD SEKOLAH', 'KOD']).toUpperCase();
             let schoolName = pickField(row, ['NAMA SEKOLAH', 'SEKOLAH']).toUpperCase();
@@ -1460,7 +1509,7 @@
             const resolvedZone = schoolInfo ? schoolInfo.zone : 'BANDAR';
             const resolvedStream = schoolInfo ? schoolInfo.stream : (level === 'SR' ? 'SK' : 'SMK');
 
-            const nokp = pickField(row, ['NO KP', 'NO. KP', 'KAD PENGENALAN', 'NOKP']) || `TIADA-KP-${level}-${idx + 1}`;
+            const nokp = pickField(row, ['NO KP', 'NO. KP', 'NO.KP', 'KAD PENGENALAN', 'NOKP']) || `TIADA-KP-${level}-${idx + 1}`;
             const rawGender = pickField(row, ['JANTINA']);
             const age = extractAgeFromIc(nokp);
             const isPreRetire = age !== null && PRE_RETIREMENT_AGES.has(age);
@@ -1493,6 +1542,13 @@
             });
           });
 
+          if (parsed.length === 0) {
+            if (statusEl) statusEl.textContent = `Fail "${file.name}" tiada lajur NAMA/SEKOLAH yang sah.`;
+            showToast(`Tiada rekod guru sah dijumpai dalam fail ${file.name}. Pastikan baris pengepala mengandungi NAMA dan SEKOLAH/NO. KP.`, 'warning');
+            inputEl.value = '';
+            return;
+          }
+
           if (level === 'SR') {
             srTeachers = parsed;
             document.getElementById('statSrCount').textContent = parsed.length;
@@ -1507,7 +1563,10 @@
           updateCalcOptions();
           showToast(`Data ${level} berjaya diproses (${parsed.length} rekod guru).`, 'success');
         } catch (err) {
-          showToast('Gagal membaca fail Excel/CSV. Sila pastikan format fail sah.', 'error');
+          if (statusEl) statusEl.textContent = `Ralat membaca fail: ${file.name}`;
+          showToast('Gagal membaca fail Excel/CSV. Jika fail e-Operasi berformat lama (.xls), sila Save As .xlsx di Excel dan muat naik semula.', 'error');
+        } finally {
+          inputEl.value = '';
         }
       };
       reader.readAsArrayBuffer(file);
